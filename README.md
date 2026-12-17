@@ -1,0 +1,100 @@
+# PaceLab
+
+Plan a race by distance or import a GPX route. Set a finish goal, compare pacing strategies, tune individual splits and print a wristband for race day.
+
+![PaceLab showing a 10K plan with a negative split, half times and individual kilometer paces](docs/planner.png)
+
+## Plan a race
+
+1. A new plan starts in **No GPX** mode with 10 km in 50 minutes at an even pace. Choose **5 km**, **10 km**, **Half marathon** (21.0975 km), **Marathon** (42.195 km) or **Custom**. Enter a custom distance from 100 m to 500 km in your selected unit. Both decimal points and commas work. Changing distance adjusts the target to keep the current average pace within the time limits.
+2. To plan with a route, choose **Import GPX**. A route with elevation unlocks **Even effort**, **Elevation** and **Grade**. Use **No GPX** to start a new distance plan. PaceLab asks before replacing an edited draft.
+3. Set **Target time** in hours, minutes and seconds. Both `03:30:00` and `033000` work. **Settings** switches between kilometers and miles. Hover, touch or focus the chart and use the arrow keys to explore the course. On an imported route, a marker follows the chart on the map.
+4. Choose a strategy and split length. For **Negative split** and **Positive split**, set **Pace variation**. Check the two half times and use **Compare** to see how each strategy changes them. Use a row’s pencil to lock its pace. The remaining splits adjust to the target.
+5. **Save plan** keeps a named snapshot. Open it from **My plans** to revise it, save a copy or delete it. The working draft also survives a reload.
+6. **Export CSV** downloads the split table. **Pace band** opens the print preview. Print at actual size, disable browser headers and footers, then trim and tape the band. Long plans use multiple strips of up to 44 splits each.
+
+## Run locally
+
+Use Node.js 24 and npm. No credentials or environment variables are required.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. To validate a clean build and exercise the browser workflows, run the following from the repository root.
+
+```sh
+npm run check
+npx playwright install chromium
+npm run test:e2e
+```
+
+| Command            | Purpose                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint`     | Check TypeScript and React patterns with ESLint                                                                                  |
+| `npm test`         | Run Vitest domain tests, including GPX parsing in jsdom                                                                          |
+| `npm run build`    | Type-check the app and tests, then build `dist/`                                                                                 |
+| `npm run check`    | Run lint, unit tests and the production build                                                                                    |
+| `npm run test:e2e` | Start a preview of the existing build under `/pace-lab/` and run Playwright in desktop and mobile Chromium, including axe checks |
+| `npm run preview`  | Serve the production build locally                                                                                               |
+| `npm run format`   | Format source and documentation with Prettier                                                                                    |
+
+## How pacing works
+
+Distance plans use the selected length directly. For GPX routes, PaceLab measures great-circle distances between consecutive coordinates within each track segment. It interpolates missing heights and uses a three-sample filter spanning up to 30 m on either side of each point. The grade chart averages over a 200 m window. The split table and CSV include net elevation change and average grade when elevation is available.
+
+| Strategy       | Time allocation                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Even effort    | Weight short sections by grade, then combine them into splits. A 1% climb adds 4.5% to that section’s weight, and a 1% descent reduces it by 3%. The multiplier is bounded between 0.8 and 1.65. |
+| Even pace      | Allocate time in proportion to distance.                                                                                                                                                         |
+| Negative split | Reduce time per unit linearly from slower than average at the start to faster than average at the finish.                                                                                        |
+| Positive split | Reverse the negative split progression.                                                                                                                                                          |
+
+**Pace variation** ranges from 0% to 20% in steps of 0.5 percentage points. Both directions use the same setting, initially 4%. It sets the deviation from average time per unit at each end of the race. Each split uses the average pace over its length. For a 50-minute 10K with 1 km splits and a 4% negative split, the first kilometer takes about 5:11 and the last about 4:49. The halves take 25:30 and 24:30. Choose shorter splits if the whole race fits into one split.
+
+Manual paces reserve time first. PaceLab distributes the remaining seconds in proportion to the unlocked weights. It rounds cumulative times and derives each split duration from consecutive totals. This keeps the final split on target, even with fractional distances. A displayed pace can differ by one second from the rounded split duration over a whole kilometer.
+
+The terrain model is a planning heuristic. It cannot account for technical footing, weather, fatigue or aid stops. GPS noise can affect distance and climbing estimates. Changing distance, units or split length changes segment boundaries, so PaceLab asks before clearing custom paces.
+
+### Import and privacy
+
+- Import a GPX track or route up to 10 MiB, from 100 m to 500 km. Track segments take precedence over route points. Multiple segments are combined in file order with no connecting distance. Each segment needs two distinct points.
+- With fewer than two usable elevations in any segment, the planner disables elevation-based features. The three distance-based strategies remain available.
+- Plans, draft and preferences live in IndexedDB for this origin and browser profile. Clearing site data removes them. CSV is a split export and cannot restore a route. If storage is unavailable, you can still plan, print and export.
+- Older plans open with 4% pace variation. Imported tracks keep their geometry. Plans based on a retired built-in route open as distance plans and use even pace in place of terrain adjustments.
+- Imported courses default to an offline route outline. Enabling the street map requests visible tiles from [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/), which reveals the viewed area to the provider. The GPX file stays in the browser.
+- The app has no backend, accounts, telemetry or runtime AI dependency.
+
+## Architecture
+
+React and strict TypeScript provide the UI. Vite builds relative asset links for static hosting. Leaflet handles map interaction, SVG renders the linked profile, and `idb-keyval` wraps IndexedDB.
+
+| Path                             | Responsibility                                                                      |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| `src/App.tsx`                    | Compose the planner, validate edits and coordinate dialogs                          |
+| `src/domain/`                    | Shared types, distance presets, course geometry, GPX parsing, pacing and formatting |
+| `src/features/course/`           | Map layers, markers and interactive chart                                           |
+| `src/features/planner/`          | Race controls, strategy comparison and navigation                                   |
+| `src/features/plans/`            | Import, draft persistence and saved-plan library                                    |
+| `src/features/splits/`           | Editable splits, CSV and printable band                                             |
+| `src/components/`, `src/styles/` | Shared controls, native dialogs, tokens, responsive layout and print rules          |
+| `tests/`                         | Browser workflows against the production bundle                                     |
+
+The planner owns one working plan. Calculated splits are derived from it and shared by the table, chart, export and band. Map hover state stays local to the course panel. The design system uses CSS custom properties, Inter variable typography, Lucide icons, tabular figures and a common focus treatment. Use the existing button variants, segmented selectors and dialog component before adding a new primitive.
+
+## Publishing
+
+Upload the contents of `dist/` to any static HTTPS host. The Vite base is relative, so renaming the repository does not require changing asset paths.
+
+For GitHub Pages, choose **GitHub Actions** as the Pages source, then manually run **Check and publish** from `main`. The [workflow](.github/workflows/checks.yml) runs checks on pull requests and pushes to `main`. Only a manual run from `main` deploys the tested artifact. See [GitHub’s Pages workflow guide](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+
+## Contributing and AI-assisted development
+
+Start with [AGENTS.md](AGENTS.md) for the architecture boundaries, pacing invariants and verification commands. A useful change request describes a runner’s scenario, the expected result and a reproducible test case. Use synthetic coordinates for fixtures. Keep patches focused and review generated changes with the same checks as hand-written code. Include screenshots for visual changes and a regression test for calculations or storage behavior.
+
+## License and credits
+
+PaceLab code is available under the [MIT License](LICENSE). Vite generates `dist/THIRD_PARTY_NOTICES.txt` from the bundled libraries and fonts. The build also includes the [full Apache 2.0 license](public/APACHE-2.0.txt) for `idb-keyval`. The repository-local frontend-design skill retains its [own license](.agents/skills/frontend-design/LICENSE.txt).
+
+Optional street maps use data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

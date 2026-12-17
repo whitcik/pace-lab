@@ -1,0 +1,434 @@
+.course-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.map-frame {
+  position: relative;
+  flex: 1;
+  min-height: 332px;
+  isolation: isolate;
+}
+.map-surface.leaflet-container {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: #f0f2f7;
+  background-image:
+    linear-gradient(#dfe3ed 1px, transparent 1px),
+    linear-gradient(90deg, #dfe3ed 1px, transparent 1px);
+  background-size: 35px 35px;
+  font: inherit;
+}
+.map-surface .leaflet-control-attribution {
+  font-size: 10px;
+  font-weight: 450;
+  background: #ffffffc9;
+  border-top-left-radius: 5px;
+  color: #424558;
+  line-height: 1.55;
+}
+.map-surface .leaflet-control-attribution a {
+  color: inherit;
+}
+.map-surface .leaflet-marker-icon {
+  background-clip: padding-box;
+}
+.pin {
+  box-shadow: 0 1px 4px #23204344;
+  display: grid;
+  place-items: center;
+  border: 2px solid white;
+  color: white;
+  font-weight: 700;
+  font-size: 11px;
+  border-radius: 50%;
+  background: #212338;
+}
+.pin.start {
+  background: #0db37b;
+  border: 3px solid white;
+}
+.pin.start::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: white;
+  border-radius: 50%;
+}
+.pin.finish {
+  background: white;
+  border: 2px solid #222435;
+}
+.pin.finish::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: repeating-conic-gradient(#222435 0% 25%, white 0% 50%) 0 0/9px 9px;
+  border-radius: 50%;
+}
+.pin.start.joined {
+  left: 10px;
+  top: 3px;
+}
+.pin.finish.joined {
+  left: -10px;
+  top: -3px;
+}
+.map-actions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  gap: 10px;
+}
+.map-actions > button,
+.map-actions > div {
+  box-shadow:
+    0 1px 6px #22254426,
+    0 1px 2px #2225440d;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.map-actions button {
+  background: white;
+  color: var(--ink);
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+.map-actions button + button {
+  border-top: 1px solid var(--line);
+}
+.map-actions button:focus-visible {
+  outline-offset: -3px;
+}
+.map-actions button:hover {
+  background: #f8f8ff;
+  color: var(--accent);
+}
+.map-actions svg {
+  stroke-width: 2.2;
+}
+.map-message {
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  background: white;
+  padding: 5px 10px;
+  border-radius: 6px;
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.profile {
+  padding: 20px 24px 40px;
+  color: var(--accent);
+  border-top: 1px solid var(--line);
+  container-type: inline-size;
+}
+.profile-heading,
+.range {
+  display: flex;
+  align-items: center;
+}
+.profile-heading {
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.range {
+  gap: 18px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.range strong {
+  margin-left: 2px;
+  color: var(--text);
+  font-weight: 600;
+}
+.graph {
+  height: 102px;
+  position: relative;
+  margin: 0 12px 0 52px;
+  font-variant-numeric: tabular-nums;
+}
+.graph > svg,
+.graph input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.graph input {
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+}
+.graph:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.y-tick,
+.x-tick {
+  position: absolute;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 450;
+  white-space: nowrap;
+}
+.y-tick {
+  left: 0;
+  right: 0;
+  border-top: 1px dashed #e1e3ec;
+}
+.y-tick span {
+  position: absolute;
+  right: calc(100% + 12px);
+  transform: translateY(-55%);
+}
+.x-tick {
+  top: calc(100% + 9px);
+  transform: translateX(-50%);
+}
+.graph-cursor {
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--accent);
+}
+.graph-cursor i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid white;
+  box-shadow: 0 1px 4px #210c6f3b;
+  position: absolute;
+  transform: translate(-55%, -50%);
+}
+.graph-cursor span {
+  position: absolute;
+  top: -20px;
+  white-space: nowrap;
+  background: var(--ink);
+  color: white;
+  font-size: 12px;
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+@container (max-width:540px) {
+  .profile-heading {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .range {
+    display: none;
+  }
+  .graph {
+    margin-left: 41px;
+    margin-right: 8px;
+    height: 90px;
+  }
+  .y-tick span {
+    right: calc(100% + 6px);
+  }
+  .x-tick,
+  .y-tick {
+    font-size: 10px;
+  }
+  .x-tick:nth-child(even of .x-tick):not(:nth-last-child(1 of .x-tick)) {
+    visibility: hidden;
+  }
+  .view-options {
+    width: 100%;
+  }
+  .view-options button {
+    flex: 1;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 1180px) {
+  .profile {
+    padding: 18px 18px 40px;
+  }
+  .map-frame {
+    min-height: 310px;
+  }
+}
+@media (max-width: 720px) {
+  .map-frame {
+    min-height: clamp(230px, 56vw, 310px);
+  }
+  .map-actions {
+    right: 10px;
+    top: 10px;
+  }
+  .map-actions button {
+    width: 32px;
+    height: 32px;
+  }
+  .map-surface .leaflet-control-attribution {
+    font-size: 9px;
+  }
+  .profile {
+    padding: 14px 14px 34px;
+  }
+  .pin.distance {
+    font-size: 9px;
+  }
+}
+
+.distance-picker {
+  padding: 24px;
+}
+.distance-heading,
+.distance-heading span {
+  display: flex;
+  align-items: center;
+}
+.distance-heading {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.distance-heading span {
+  gap: 7px;
+  font-weight: 560;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.distance-heading svg {
+  color: var(--muted);
+}
+.distances {
+  width: 100%;
+}
+.distances button {
+  flex: 1 0 auto;
+  padding: 10px 8px;
+  font-size: 14px;
+}
+.distances button[aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
+}
+.distances svg {
+  width: 13px;
+  height: 13px;
+}
+.distance-picker + .profile {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-block: 22px 44px;
+}
+.profile-heading h2 {
+  color: var(--ink);
+}
+.profile-heading h2 small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.distance-picker + .profile .graph {
+  flex: 1;
+  min-height: 135px;
+  margin-right: 21px;
+}
+.half-times {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 24px;
+  padding: 19px 0 22px;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.half-times > div + div {
+  padding-left: clamp(18px, 3vw, 46px);
+  border-left: 1px solid var(--line);
+}
+.half-times dt,
+.half-times small {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.half-times dd {
+  margin: 4px 0 0;
+  font-size: clamp(19px, 1.65vw, 24px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.half-times small {
+  margin-left: 6px;
+}
+@media (max-width: 1180px) {
+  .distance-picker {
+    padding: 20px 18px;
+  }
+  .half-times {
+    margin: 0 18px;
+  }
+  .distances button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 720px) {
+  .distance-picker {
+    padding: 16px 14px;
+  }
+  .distance-heading {
+    margin-bottom: 12px;
+  }
+  .distance-heading h2,
+  .profile-heading h2 {
+    font-size: 17px;
+  }
+  .distance-heading span {
+    font-size: 13px;
+  }
+  .distance-picker + .profile {
+    padding-block: 14px 36px;
+  }
+  .distance-picker + .profile .graph {
+    min-height: 96px;
+    margin-right: 15px;
+  }
+  .half-times {
+    margin: 0 14px;
+    padding: 12px 0 15px;
+  }
+  .half-times > div + div {
+    padding-left: 10px;
+  }
+  .half-times dt,
+  .half-times small {
+    font-size: 11px;
+  }
+  .half-times dd {
+    font-size: clamp(15px, 4vw, 18px);
+    margin-top: 2px;
+  }
+  .half-times small {
+    margin-left: 3px;
+  }
+}
+@media (max-width: 540px) {
+  .distances {
+    flex-wrap: wrap;
+  }
+  .distances button {
+    flex-basis: 25%;
+    padding: 8px 0;
+    font-size: 12px;
+  }
+  .distances button:nth-child(3) {
+    flex-basis: 35%;
+  }
+  .distances button:nth-child(n + 4) {
+    flex-basis: 40%;
+  }
+}

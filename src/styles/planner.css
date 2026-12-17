@@ -1,0 +1,497 @@
+.wrap {
+  width: min(90%, 1280px);
+  margin-inline: auto;
+}
+.site-header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.header-inner,
+.brand,
+nav,
+nav button,
+.toolbar,
+.title-line,
+.title-actions,
+.stats,
+.stats span,
+.plan-title {
+  display: flex;
+  align-items: center;
+}
+.header-inner {
+  height: 72px;
+}
+.brand {
+  font-size: 26px;
+  font-weight: 830;
+  letter-spacing: -1.55px;
+  gap: 8px;
+  line-height: 1;
+  transform: skew(-7deg);
+  color: #16182a;
+}
+.brand img {
+  width: 37px;
+  transform: skew(7deg);
+}
+nav {
+  align-self: stretch;
+  gap: 30px;
+  margin-left: 56px;
+}
+nav button {
+  height: 100%;
+  gap: 8px;
+  position: relative;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  color: var(--muted);
+  font-weight: 560;
+  padding: 0 2px;
+}
+nav button:hover,
+nav [aria-current] {
+  color: var(--accent-ink);
+}
+nav [aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+nav svg.lucide {
+  stroke-width: 2;
+}
+.toolbar {
+  margin-left: auto;
+  gap: 19px;
+}
+.plan-mode button {
+  white-space: nowrap;
+}
+.divider {
+  width: 1px;
+  height: 23px;
+  background: var(--line);
+}
+.toolbar .icon-button {
+  margin-inline: -6px;
+  color: var(--text);
+}
+.toolbar .icon-button svg {
+  width: 21px;
+  height: 21px;
+}
+.plan-title {
+  justify-content: space-between;
+  gap: 16px;
+  padding: 30px 0 26px;
+}
+.title-line {
+  gap: 8px;
+}
+.title-line .icon-button {
+  color: #777e90;
+}
+.title-line svg {
+  width: 17px;
+  height: 17px;
+}
+.stats {
+  gap: 0;
+  flex-wrap: wrap;
+  margin-top: 9px;
+  font-size: 14px;
+  color: #555c71;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.stats span {
+  gap: 7px;
+}
+.stats svg {
+  width: 17px;
+  height: 17px;
+  color: #72788c;
+  stroke-width: 2;
+}
+.stats span + span::before {
+  content: '';
+  margin: 0 7px 0 14px;
+  width: 1px;
+  height: 14px;
+  background: #d8dbe5;
+}
+.title-actions {
+  gap: 12px;
+}
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(354px, 29vw, 396px);
+  gap: var(--gap);
+  align-items: stretch;
+}
+.race-controls {
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+}
+.goal {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: clamp(20px, 2.4vw, 36px);
+  font-variant-numeric: tabular-nums;
+}
+.goal > div {
+  min-width: 0;
+}
+.goal label,
+.metric-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 540;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  margin-bottom: 10px;
+  white-space: nowrap;
+}
+.goal svg {
+  color: var(--muted);
+  width: 17px;
+  height: 17px;
+  stroke-width: 2;
+}
+.goal input,
+.average {
+  font-size: clamp(24px, 1.92vw, 28px);
+  font-weight: 670;
+  letter-spacing: -0.04em;
+  height: 54px;
+}
+.goal input {
+  text-align: center;
+  background: #fff;
+  border: 1px solid #d5d9e6;
+  box-shadow: 0 1px 2px #21274b05;
+  width: 100%;
+  border-radius: 9px;
+}
+.goal input:hover {
+  border-color: var(--accent);
+}
+.goal input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.average {
+  display: flex;
+  align-items: baseline;
+  line-height: 54px;
+  gap: 5px;
+  white-space: nowrap;
+}
+.average span {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  color: var(--muted);
+  font-weight: 500;
+}
+.strategy-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 20px;
+  margin-top: 25px;
+  border-top: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.strategy-heading .button {
+  margin-right: -6px;
+}
+.strategy-options {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 11px;
+}
+.progression {
+  margin-top: 20px;
+}
+.progression label {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 580;
+}
+.progression strong {
+  color: var(--accent-ink);
+  font-variant-numeric: tabular-nums;
+}
+.progression input {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+  height: 28px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.progression p {
+  color: var(--muted);
+  font-size: 13px;
+  text-wrap: pretty;
+}
+.strategy-option {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 12px 15px;
+  min-height: 73px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.strategy-option:hover {
+  border-color: #b1a7ef;
+}
+.strategy-option:has(:checked) {
+  background: var(--tint);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 0.5px var(--accent);
+}
+.strategy-option:has(:disabled) {
+  opacity: 0.58;
+  cursor: default;
+}
+.strategy-option input {
+  margin-left: auto;
+}
+.strategy-plot {
+  width: 42px;
+  flex: none;
+}
+.terrain {
+  color: var(--accent);
+}
+.even {
+  color: #3588ed;
+}
+.negative {
+  color: #0db088;
+}
+.positive {
+  color: #f68a37;
+}
+.strategy-option strong {
+  display: block;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  font-weight: 640;
+}
+.strategy-option small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  letter-spacing: -0.01em;
+}
+footer {
+  padding: 22px 0 32px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 1180px) {
+  .wrap {
+    width: 94%;
+  }
+  :root {
+    --gap: 18px;
+  }
+  .race-controls {
+    padding: 22px;
+  }
+  .strategy-option {
+    gap: 12px;
+  }
+}
+@media (max-width: 960px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
+  .wrap {
+    width: min(92%, 830px);
+  }
+  .strategy-options:has(:nth-child(4)) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .goal {
+    grid-template-columns: minmax(145px, 190px) 1fr;
+    gap: 40px;
+  }
+  nav {
+    margin-left: 34px;
+    gap: 20px;
+  }
+  .plan-title {
+    padding: 24px 0;
+  }
+}
+@media (max-width: 720px) {
+  :root {
+    --radius: 14px;
+    --gap: 16px;
+  }
+  .header-inner {
+    height: auto;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .brand {
+    font-size: 23px;
+    gap: 6px;
+  }
+  .brand img {
+    width: 31px;
+  }
+  .toolbar {
+    gap: 12px;
+    height: 62px;
+  }
+  .toolbar .divider {
+    display: none;
+  }
+  .plan-mode button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .plan-mode svg {
+    display: none;
+  }
+  nav {
+    order: 1;
+    flex: 0 0 100%;
+    height: 44px;
+    margin: 0;
+    gap: 26px;
+  }
+  nav button {
+    font-size: 13px;
+  }
+  .plan-title {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 18px;
+    padding: 21px 0 18px;
+  }
+  h1 {
+    font-size: 28px;
+  }
+  .stats {
+    font-size: 13px;
+    margin-top: 7px;
+  }
+  .stats span {
+    gap: 5px;
+  }
+  .stats span + span::before {
+    margin: 0 5px 0 10px;
+  }
+  .title-actions .button {
+    flex: 1;
+  }
+  .race-controls {
+    padding: 20px;
+  }
+  .goal {
+    gap: 30px;
+    grid-template-columns: 1.35fr 1fr;
+  }
+  .goal input {
+    font-size: 22px;
+    height: 48px;
+  }
+  .average {
+    line-height: 48px;
+    height: 48px;
+  }
+  .strategy-heading {
+    margin-top: 20px;
+    padding-top: 15px;
+  }
+  .strategy-option {
+    padding: 12px;
+    gap: 12px;
+    min-height: 68px;
+  }
+  .strategy-options,
+  .strategy-options:has(:nth-child(4)) {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+}
+@media (max-width: 390px) {
+  .plan-mode button {
+    font-size: 11.5px;
+    padding-inline: 6px;
+  }
+  .toolbar {
+    gap: 7px;
+  }
+  .race-controls {
+    padding: 15px;
+  }
+  .strategy-option {
+    gap: 9px;
+    padding: 10px;
+  }
+  .strategy-option small {
+    font-size: 12px;
+  }
+  .strategy-plot {
+    width: 35px;
+  }
+  .stats {
+    font-size: 12px;
+  }
+  .stats svg {
+    width: 14px;
+  }
+  .stats span + span::before {
+    margin: 0 2px 0 7px;
+  }
+  .title-actions .button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .goal {
+    gap: 18px;
+  }
+  .goal input,
+  .average {
+    font-size: 21px;
+  }
+  .strategy-heading h2 {
+    font-size: 17px;
+  }
+}
+@media (max-width: 350px) {
+  .brand {
+    font-size: 20px;
+    gap: 3px;
+  }
+  .brand img {
+    width: 25px;
+  }
+  .plan-mode button {
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+}
