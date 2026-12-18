@@ -65,16 +65,8 @@ tbody th {
 tbody tr:hover {
   background: #fafaff;
 }
-.splits td:last-child {
-  width: 64px;
+.splits :is(td, th):last-child {
   text-align: right;
-  padding-left: 0;
-}
-.splits .icon-button {
-  color: var(--muted);
-  margin-right: -8px;
-  width: 32px;
-  min-height: 32px;
 }
 .elevation span {
   gap: 7px;
@@ -86,25 +78,93 @@ tbody tr:hover {
 .elevation svg.lucide-arrow-down-right {
   color: #139976;
 }
-.pace-cell {
-  gap: 12px;
-  font-weight: 630;
-  max-width: 176px;
+.pace-cell,
+.pace-editor {
+  --tap: 44px;
+  --value: 68px;
+  width: calc(3 * var(--tap) + var(--value));
+  height: 44px;
 }
-.pace-cell span {
-  white-space: nowrap;
+.pace-stepper,
+.pace-editor {
+  display: flex;
+  align-items: center;
 }
-.pace-cell small {
+.pace-stepper {
+  background: var(--canvas);
+  border-radius: 10px;
+}
+.pace-stepper button,
+.pace-editor .button,
+.pace-cell .button {
+  width: var(--tap);
+  min-height: var(--tap);
+  color: var(--accent-ink);
+}
+.pace-stepper button[id] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: var(--value);
+  font-weight: 640;
+  font-size: 14px;
+  color: var(--ink);
+  border-radius: 6px;
+}
+.splits .pace-stepper button[id] svg {
+  width: 13px;
   color: var(--muted);
-  font-weight: 460;
+}
+.locked .pace-stepper {
+  background: var(--tint);
+}
+.locked .pace-stepper button[id] {
+  color: var(--accent-ink);
+}
+.pace-editor {
+  gap: 4px;
+}
+.pace-editor input {
+  min-width: 0;
+  width: 100%;
+  height: 42px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  text-align: center;
+  font-size: 16px;
+}
+.pace-editor .primary {
+  color: white;
+}
+.splits td .error {
+  white-space: normal;
+  max-width: 14em;
 }
 .pace-cell i {
-  height: 7px;
-  background: #a193ff;
-  border-radius: 8px;
+  display: none;
 }
-.locked {
-  color: var(--accent-ink);
+@media (min-width: 841px) {
+  .pace-cell,
+  .pace-editor {
+    --tap: 36px;
+    --value: 80px;
+    height: 36px;
+    width: 212px;
+  }
+  .pace-cell i {
+    display: block;
+    margin-left: 12px;
+    height: 7px;
+    background: #a193ff;
+    border-radius: 8px;
+  }
+  .pace-stepper {
+    flex: none;
+  }
+  .pace-editor input {
+    height: 36px;
+  }
 }
 .band-preview {
   max-height: 47dvh;
@@ -157,7 +217,6 @@ tbody tr:hover {
   }
 }
 @media (max-width: 840px) {
-  .pace-cell i,
   .grade {
     display: none;
   }
@@ -197,10 +256,10 @@ tbody tr:hover {
   .split-actions .quiet {
     min-height: 44px;
   }
-  .splits .icon-button {
-    width: 44px;
+  .pace-stepper button,
+  .pace-editor .button,
+  .pace-cell .button {
     min-height: 44px;
-    margin-right: -4px;
   }
   .splits tbody th {
     white-space: normal;
@@ -220,11 +279,17 @@ tbody tr:hover {
   .split-actions {
     margin-left: 0;
   }
-  .split-actions:has(.link) {
-    width: 100%;
+  .split-actions .quiet {
+    padding: 0;
+    width: 44px;
+    margin-right: 0;
+  }
+  .split-actions .quiet span {
+    display: none;
   }
   .split-actions .link {
-    margin-right: auto;
+    min-height: 44px;
+    padding: 0;
   }
   .elevation,
   .split-duration {
@@ -238,19 +303,31 @@ tbody tr:hover {
   thead th {
     font-size: 11px;
   }
-  .splits td:last-child {
-    width: 44px;
-    padding-block: 4px;
-    padding-right: 10px;
+  .splits :is(td, th) {
+    padding-inline: 5px;
   }
-  .pace-cell {
-    gap: 3px;
+  .splits tbody th {
+    overflow-wrap: anywhere;
   }
-  .pace-cell small {
+  .splits tbody td {
+    padding-block: 5px;
+  }
+}
+@media (max-width: 400px) {
+  .pace-cell,
+  .pace-editor {
+    --tap: 40px;
+    --value: 64px;
+  }
+}
+@media (max-width: 360px) {
+  .pace-cell,
+  .pace-editor {
+    --tap: 34px;
+    --value: 60px;
+  }
+  .splits .pace-stepper button[id] svg {
     display: none;
-  }
-  .pace-cell svg {
-    width: 12px;
   }
 }
 @media print {
@@ -299,7 +376,7 @@ tbody tr:hover {
 }
 @media (max-width: 360px) {
   .splits :is(th, td) {
-    padding-inline: 5px;
+    padding-inline: 3px;
   }
   .split-heading h2 {
     font-size: 15px;

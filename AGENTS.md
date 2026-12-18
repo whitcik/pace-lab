@@ -12,6 +12,8 @@ opt-in for imported routes. Never send route data to a service or commit a perso
   in `src/domain/` without React or Leaflet dependencies.
 - Keep feature code in `src/features/{course,planner,plans,splits}/`. Reuse controls
   from `src/components/` and tokens from `src/styles/base.css`.
+- Design mobile-first. Start with the narrow phone layout and touch interactions,
+  then adapt the UI for wider screens.
 - For user-facing changes, check narrow and wide layouts, focus order and keyboard
   operation. Preserve map attribution and update third-party notices when needed.
 

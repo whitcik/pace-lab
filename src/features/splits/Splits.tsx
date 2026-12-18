@@ -3,11 +3,13 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Download,
-  LockKeyhole,
+  Check,
+  Minus,
+  Plus,
+  X,
   Pencil,
   RotateCcw,
 } from 'lucide-react'
-import { Dialog } from '../../components/Dialog'
 import { Button } from '../../components/Button'
 import { clock, distanceText, paceText, parseTime, signed } from '../../domain/format'
 import { splitIntervals, unitLength, type Plan } from '../../domain/model'
@@ -54,15 +56,31 @@ function segment(s: Split, plan: Plan) {
 export function Splits({ plan, splits, onInterval, onOverrides, onCursor }: Props) {
   const [editing, setEditing] = useState<Split>()
   const [pace, setPace] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState<{ split: Split; message: string }>()
   const updated = Object.keys(plan.overrides).length > 0
   const paces = splits.map((s) => s.pace)
   const min = Math.min(...paces),
     spread = Math.max(...paces) - min
-  function apply(overrides: Plan['overrides']) {
-    const issue = onOverrides(overrides)
-    if (issue) setError(issue)
-    else setEditing(undefined)
+  function finish(split: Split) {
+    setEditing(undefined)
+    setError(undefined)
+    requestAnimationFrame(() => document.getElementById('edit-split-' + split.number)?.focus())
+  }
+
+  function apply(split: Split, seconds: number | undefined) {
+    const message =
+      !seconds || seconds < 30 || seconds > 14400
+        ? 'Enter a pace between 0:30 and 240:00.'
+        : onOverrides({ ...plan.overrides, [split.number]: seconds })
+    if (message) setError({ split, message })
+    else if (editing === split) finish(split)
+  }
+
+  function reset(split: Split) {
+    const overrides = { ...plan.overrides }
+    delete overrides[split.number]
+    onOverrides(overrides)
+    finish(split)
   }
   return (
     <section className="panel splits" aria-labelledby="split-heading">
@@ -79,9 +97,15 @@ export function Splits({ plan, splits, onInterval, onOverrides, onCursor }: Prop
         </div>
         <div className="split-actions">
           {updated && (
-            <Button variant="link" onClick={() => apply({})}>
+            <Button
+              variant="link"
+              aria-label="Reset all paces"
+              title="Reset all paces"
+              onClick={() => onOverrides({})}
+            >
               <RotateCcw />
-              Reset paces
+              <span className="desktop-only">Reset all paces</span>
+              <span className="mobile-only">Reset all</span>
             </Button>
           )}
           <Button
@@ -106,16 +130,10 @@ export function Splits({ plan, splits, onInterval, onOverrides, onCursor }: Prop
                   <th className="grade">Avg. grade</th>
                 </>
               )}
-              <th>
-                <span className="desktop-only">Target pace</span>
-                <span className="mobile-only">Pace /{plan.unit}</span>
-              </th>
+              <th>Pace /{plan.unit}</th>
               <th className="split-duration">Split time</th>
               <th>
                 Cumulative<small className="mobile-only">Split time</small>
-              </th>
-              <th>
-                <span className="sr-only">Edit</span>
               </th>
             </tr>
           </thead>
@@ -143,38 +161,101 @@ export function Splits({ plan, splits, onInterval, onOverrides, onCursor }: Prop
                     </>
                   )}
                   <td className={locked ? 'locked' : ''}>
-                    <div className="pace-cell">
-                      <span>
-                        {paceText(s.pace)}
-                        <small> /{plan.unit}</small>
-                      </span>
-                      {locked ? (
-                        <LockKeyhole aria-label="Custom pace" />
-                      ) : (
-                        <i style={{ width: width + '%' }} />
-                      )}
-                    </div>
+                    {splits.length === 1 ? (
+                      paceText(s.pace)
+                    ) : editing === s ? (
+                      <form
+                        className="pace-editor"
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          apply(s, parseTime(pace, false))
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Escape') finish(s)
+                        }}
+                      >
+                        <input
+                          autoFocus
+                          aria-label={'Pace (min/' + plan.unit + ')'}
+                          inputMode="numeric"
+                          enterKeyHint="done"
+                          value={pace}
+                          aria-invalid={error?.split === s}
+                          onFocus={(event) => event.target.select()}
+                          onChange={(event) => {
+                            setPace(event.target.value)
+                            setError(undefined)
+                          }}
+                        />
+                        <Button type="submit" iconOnly variant="primary" aria-label="Apply pace">
+                          <Check />
+                        </Button>
+                        <Button
+                          iconOnly
+                          variant="quiet"
+                          aria-label="Cancel"
+                          onClick={() => finish(s)}
+                        >
+                          <X />
+                        </Button>
+                      </form>
+                    ) : (
+                      <div className="pace-cell">
+                        <div className="pace-stepper">
+                          <Button
+                            variant="quiet"
+                            iconOnly
+                            aria-label={'Subtract one second from split ' + s.number + ' pace'}
+                            onClick={() => apply(s, Math.round(s.pace) - 1)}
+                          >
+                            <Minus />
+                          </Button>
+                          <button
+                            id={'edit-split-' + s.number}
+                            aria-label={`Edit split ${s.number}, ${paceText(s.pace)} per ${plan.unit}`}
+                            onClick={() => {
+                              setPace(paceText(s.pace))
+                              setError(undefined)
+                              setEditing(s)
+                            }}
+                          >
+                            <span aria-live={locked ? 'polite' : 'off'}>{paceText(s.pace)}</span>
+                            <Pencil />
+                          </button>
+                          <Button
+                            variant="quiet"
+                            iconOnly
+                            aria-label={'Add one second to split ' + s.number + ' pace'}
+                            onClick={() => apply(s, Math.round(s.pace) + 1)}
+                          >
+                            <Plus />
+                          </Button>
+                        </div>
+                        {locked ? (
+                          <Button
+                            variant="quiet"
+                            iconOnly
+                            title="Reset pace"
+                            aria-label={'Reset pace for split ' + s.number}
+                            onClick={() => reset(s)}
+                          >
+                            <RotateCcw />
+                          </Button>
+                        ) : (
+                          <i style={{ width: width + '%' }} />
+                        )}
+                      </div>
+                    )}
+                    {error?.split === s && (
+                      <p className="error" role="alert">
+                        {error.message}
+                      </p>
+                    )}
                   </td>
                   <td className="split-duration">{clock(s.seconds, s.seconds >= 3600)}</td>
                   <td>
                     {clock(s.elapsed)}
                     <small className="mobile-only">{clock(s.seconds, s.seconds >= 3600)}</small>
-                  </td>
-                  <td>
-                    {splits.length > 1 && (
-                      <Button
-                        variant="quiet"
-                        iconOnly
-                        aria-label={'Edit split ' + s.number}
-                        onClick={() => {
-                          setPace(paceText(s.pace))
-                          setError('')
-                          setEditing(s)
-                        }}
-                      >
-                        <Pencil />
-                      </Button>
-                    )}
                   </td>
                 </tr>
               )
@@ -182,65 +263,6 @@ export function Splits({ plan, splits, onInterval, onOverrides, onCursor }: Prop
           </tbody>
         </table>
       </div>
-      {editing && (
-        <Dialog title={'Edit split ' + editing.number} onClose={() => setEditing(undefined)}>
-          <p>
-            {segment(editing, plan)}. Other automatic splits will rebalance to finish in{' '}
-            {clock(plan.target)}.
-          </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              const seconds = parseTime(pace, false)
-              if (!seconds || seconds < 30 || seconds > 14400) {
-                setError('Enter minutes and seconds between 0:30 and 240:00.')
-                return
-              }
-              apply({ ...plan.overrides, [editing.number]: seconds })
-            }}
-          >
-            <label className="field">
-              Pace (min/{plan.unit})
-              <input
-                autoFocus
-                inputMode="numeric"
-                enterKeyHint="done"
-                aria-describedby="pace-hint"
-                value={pace}
-                onChange={(e) => setPace(e.target.value)}
-                onFocus={(e) => e.target.select()}
-              />
-            </label>
-            <p className="note" id="pace-hint">
-              Enter 515 for 5:15.
-            </p>
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            <div className="actions">
-              {editing.number in plan.overrides && (
-                <Button
-                  className="push-left"
-                  variant="link"
-                  onClick={() => {
-                    const overrides = { ...plan.overrides }
-                    delete overrides[editing.number]
-                    apply(overrides)
-                  }}
-                >
-                  Reset pace
-                </Button>
-              )}
-              <Button onClick={() => setEditing(undefined)}>Cancel</Button>
-              <Button variant="primary" type="submit">
-                Apply pace
-              </Button>
-            </div>
-          </form>
-        </Dialog>
-      )}
     </section>
   )
 }
