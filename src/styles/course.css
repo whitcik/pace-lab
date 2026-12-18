@@ -316,10 +316,11 @@
   width: 13px;
   height: 13px;
 }
-.distance-picker + .profile {
+.course-panel > .profile:first-child {
   flex: 1;
   display: flex;
   flex-direction: column;
+  border-top: 0;
   padding-block: 22px 44px;
 }
 .profile-heading h2 {
@@ -332,7 +333,7 @@
   font-weight: 500;
   letter-spacing: 0;
 }
-.distance-picker + .profile .graph {
+.course-panel > .profile:first-child .graph {
   flex: 1;
   min-height: 135px;
   margin-right: 21px;
@@ -390,10 +391,10 @@
   .distance-heading span {
     font-size: 13px;
   }
-  .distance-picker + .profile {
+  .course-panel > .profile:first-child {
     padding-block: 14px 36px;
   }
-  .distance-picker + .profile .graph {
+  .course-panel > .profile:first-child .graph {
     min-height: 96px;
     margin-right: 15px;
   }

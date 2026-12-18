@@ -185,14 +185,33 @@ tbody tr:hover {
   .split-heading h2 {
     font-size: 17px;
   }
-  .split-heading .view-options button {
-    padding-inline: 7px;
-    font-size: 12px;
+  .split-heading .view-options {
+    order: 1;
+    width: 100%;
   }
-  .split-actions .quiet span {
+  .split-heading .view-options button {
+    flex: 1;
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .split-actions .quiet {
+    min-height: 44px;
+  }
+  .splits .icon-button {
+    width: 44px;
+    min-height: 44px;
+    margin-right: -4px;
+  }
+  .splits tbody th {
+    white-space: normal;
+  }
+  .splits .desktop-only {
     display: none;
   }
-  .splits .mobile-only {
+  .splits span.mobile-only {
+    display: inline;
+  }
+  .splits small.mobile-only {
     display: block;
     color: var(--muted);
     font-size: 11px;
@@ -220,7 +239,8 @@ tbody tr:hover {
     font-size: 11px;
   }
   .splits td:last-child {
-    width: 35px;
+    width: 44px;
+    padding-block: 4px;
     padding-right: 10px;
   }
   .pace-cell {
@@ -280,10 +300,6 @@ tbody tr:hover {
 @media (max-width: 360px) {
   .splits :is(th, td) {
     padding-inline: 5px;
-  }
-  .split-heading .view-options button {
-    padding-inline: 4px;
-    font-size: 11px;
   }
   .split-heading h2 {
     font-size: 15px;

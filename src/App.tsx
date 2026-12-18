@@ -6,6 +6,7 @@ import { Dialog } from './components/Dialog'
 import { defaultInterval, splitIntervals, type Plan, type Unit } from './domain/model'
 import { newDistancePlan, resizePlan } from './domain/distance'
 import { calculateSplits, targetError } from './domain/pacing'
+import { DistancePicker } from './features/planner/DistancePicker'
 import { CoursePanel } from './features/course/CoursePanel'
 import { RaceControls } from './features/planner/RaceControls'
 import { CompareDialog } from './features/planner/CompareDialog'
@@ -130,15 +131,11 @@ export default function App() {
           )}
           <PlanTitle plan={plan} show={show} changed={Boolean(id && dirty)} />
           <div className="dashboard" key={revision}>
-            <CoursePanel
-              plan={plan}
-              splits={splits}
-              online={online}
-              highlighted={cursor}
-              onDistance={changeDistance}
-            />
+            {course.source === 'distance' && (
+              <DistancePicker km={course.distance} unit={unit} onDistance={changeDistance} />
+            )}
             <RaceControls
-              key={course.distance}
+              key={course.distance + unit}
               plan={plan}
               onTarget={(seconds) =>
                 seconds !== plan.target ? change({ target: seconds }) : undefined
@@ -147,6 +144,7 @@ export default function App() {
               onPercent={(splitPercent) => change({ splitPercent })}
               onCompare={() => show('compare')}
             />
+            <CoursePanel plan={plan} splits={splits} online={online} highlighted={cursor} />
           </div>
           <Splits
             plan={plan}

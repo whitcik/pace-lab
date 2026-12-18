@@ -2,6 +2,8 @@ import {
   Bookmark,
   FolderOpen,
   Map,
+  ListOrdered,
+  Timer,
   Mountain,
   Pencil,
   Printer,
@@ -31,14 +33,14 @@ export function SiteHeader({
       <div className="wrap header-inner">
         <a href="./" className="brand" aria-label="PaceLab home">
           <img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" />
-          PaceLab
+          <span>PaceLab</span>
         </a>
         <nav aria-label="Main navigation">
           <button aria-current="page" onClick={() => window.scrollTo({ top: 0 })}>
             <Map /> Planner
           </button>
           <button onClick={() => show('library')}>
-            <FolderOpen /> My plans
+            <FolderOpen /> <span>My plans</span>
           </button>
         </nav>
         <div className="toolbar">
@@ -105,6 +107,14 @@ export function PlanTitle({ plan, changed, show }: Props) {
         )}
       </div>
       <div className="title-actions">
+        <a className="button quiet jump" href="#planner">
+          <Timer />
+          Plan
+        </a>
+        <a className="button quiet jump" href="#split-heading">
+          <ListOrdered />
+          Splits
+        </a>
         <Button onClick={() => show('band')}>
           <Printer />
           Pace band

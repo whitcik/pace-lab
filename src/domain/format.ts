@@ -16,6 +16,7 @@ export function parseTime(value: string, hours = true): number | undefined {
   let input = value.trim()
   if (hours && /^\d{5,6}$/.test(input))
     input = input.slice(0, -4) + ':' + input.slice(-4, -2) + ':' + input.slice(-2)
+  if (!hours && /^\d{3,5}$/.test(input)) input = input.slice(0, -2) + ':' + input.slice(-2)
   const pattern = hours ? /^\d{1,2}:[0-5]\d:[0-5]\d$/ : /^\d{1,3}:[0-5]\d$/
   if (!pattern.test(input)) return
   const seconds = input.split(':').reduce((total, part) => total * 60 + Number(part), 0)

@@ -23,16 +23,55 @@ interface Props {
 }
 
 export function RaceControls({ plan, onTarget, onStrategy, onPercent, onCompare }: Props) {
-  const [value, setValue] = useState(clock(plan.target))
+  const [draft, setDraft] = useState<{ field: 'time' | 'pace'; value: string }>()
+  const distance = plan.course.distance / unitLength(plan.unit)
+  const average = paceText(plan.target / distance)
   const [error, setError] = useState('')
   const options =
     plan.course.source === 'distance' ? availableStrategies(plan.course) : strategyKeys
   const negative = plan.strategy === 'negative'
-  function commit() {
-    const seconds = parseTime(value)
-    const issue = seconds ? onTarget(seconds) : 'Use hh:mm:ss or six digits, e.g. 033000.'
-    setError(issue ?? '')
-    if (!issue && seconds) setValue(clock(seconds))
+  function goalInput(field: 'time' | 'pace', formatted: string) {
+    const active = draft?.field === field
+    const time = field === 'time'
+    return (
+      <input
+        id={'goal-' + field}
+        aria-describedby={active && error ? 'goal-error' : 'goal-hint'}
+        aria-invalid={active && !!error}
+        inputMode="numeric"
+        enterKeyHint="done"
+        maxLength={time ? 8 : 6}
+        spellCheck={false}
+        value={active ? draft.value : formatted}
+        onFocus={(e) => e.currentTarget.select()}
+        onBlur={() => {
+          if (!active) return
+          const seconds = parseTime(draft.value, time)
+          const issue = seconds
+            ? onTarget(time ? seconds : Math.round(seconds * distance))
+            : time
+              ? 'Enter a time like 00:45:00 or 004500.'
+              : 'Enter a pace like 4:30 or 430.'
+          setError(issue ?? '')
+          if (!issue) setDraft(undefined)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') {
+            setDraft(undefined)
+            setError('')
+          }
+        }}
+        onChange={(e) => {
+          const value = e.currentTarget.value
+          setDraft({ field, value })
+          setError('')
+          const seconds = parseTime(value, time)
+          if (seconds && (value.includes(':') || (time && value.length === 6)))
+            setError(onTarget(time ? seconds : Math.round(seconds * distance)) ?? '')
+        }}
+      />
+    )
   }
   return (
     <section className="panel race-controls" aria-label="Race settings">
@@ -42,43 +81,19 @@ export function RaceControls({ plan, onTarget, onStrategy, onPercent, onCompare 
             <Timer />
             Target time
           </label>
-          <input
-            id="goal-time"
-            aria-describedby={error ? 'goal-error' : undefined}
-            aria-invalid={!!error}
-            inputMode="numeric"
-            maxLength={8}
-            spellCheck={false}
-            value={value}
-            onFocus={(e) => e.target.select()}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur()
-              if (e.key === 'Escape') {
-                setValue(clock(plan.target))
-                setError('')
-              }
-            }}
-            onChange={(e) => {
-              const next = e.target.value
-              setValue(next)
-              setError('')
-              const seconds = parseTime(next)
-              if (seconds && next.includes(':')) setError(onTarget(seconds) ?? '')
-            }}
-          />
+          {goalInput('time', clock(plan.target))}
         </div>
         <div>
-          <span className="metric-label">
+          <label htmlFor="goal-pace">
             <Gauge />
-            Avg. pace
-          </span>
-          <div className="average">
-            {paceText((plan.target * unitLength(plan.unit)) / plan.course.distance)}{' '}
-            <span>/{plan.unit}</span>
-          </div>
+            Avg. pace /{plan.unit}
+          </label>
+          {goalInput('pace', average)}
         </div>
       </div>
+      <p className="goal-hint" id="goal-hint">
+        Enter 004500 for 45 min or 430 for 4:30/{plan.unit}.
+      </p>
       {error && (
         <p role="alert" id="goal-error" className="error">
           {error} Using {clock(plan.target)}.

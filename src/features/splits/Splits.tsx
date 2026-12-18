@@ -67,7 +67,9 @@ export function Splits({ plan, splits, onInterval, onOverrides, onCursor }: Prop
   return (
     <section className="panel splits" aria-labelledby="split-heading">
       <div className="split-heading">
-        <h2 id="split-heading">Race splits</h2>
+        <h2 id="split-heading" tabIndex={-1}>
+          Race splits
+        </h2>
         <div className="view-options" role="group" aria-label="Split length">
           {splitIntervals(plan).map((n) => (
             <button key={n} aria-pressed={plan.interval === n} onClick={() => onInterval(n)}>
@@ -104,7 +106,10 @@ export function Splits({ plan, splits, onInterval, onOverrides, onCursor }: Prop
                   <th className="grade">Avg. grade</th>
                 </>
               )}
-              <th>Target pace</th>
+              <th>
+                <span className="desktop-only">Target pace</span>
+                <span className="mobile-only">Pace /{plan.unit}</span>
+              </th>
               <th className="split-duration">Split time</th>
               <th>
                 Cumulative<small className="mobile-only">Split time</small>
@@ -198,11 +203,17 @@ export function Splits({ plan, splits, onInterval, onOverrides, onCursor }: Prop
               Pace (min/{plan.unit})
               <input
                 autoFocus
+                inputMode="numeric"
+                enterKeyHint="done"
+                aria-describedby="pace-hint"
                 value={pace}
                 onChange={(e) => setPace(e.target.value)}
                 onFocus={(e) => e.target.select()}
               />
             </label>
+            <p className="note" id="pace-hint">
+              Enter 515 for 5:15.
+            </p>
             {error && (
               <p className="error" role="alert">
                 {error}

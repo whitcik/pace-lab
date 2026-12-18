@@ -18,7 +18,7 @@ export function DistancePicker({ km, unit, onDistance }: Props) {
   const current = distanceText(km / unitLength(unit))
   const custom = !distances.some((d) => d.km === km)
   return (
-    <section className="distance-picker" aria-labelledby="distance-heading">
+    <section className="panel distance-picker" aria-labelledby="distance-heading">
       <div className="distance-heading">
         <h2 id="distance-heading">Race distance</h2>
         <span>
