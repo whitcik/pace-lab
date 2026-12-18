@@ -1,5 +1,7 @@
 # Working on PaceLab
 
+test
+
 Keep the planner client-side, in English, and deployable from a static subdirectory.
 GPX parsing, pacing, persistence and export run in the browser. Keep street tiles
 opt-in for imported routes. Never send route data to a service or commit a personal GPX.
