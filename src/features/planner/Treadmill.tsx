@@ -1,18 +1,17 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronsDown, ChevronsUp, Star, X } from 'lucide-react'
+import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronsDown, ChevronsUp, Star, X } from 'lucide-react'
 import { Button } from '../../components/Button'
 import { paceText, treadmillSpeed } from '../../domain/format'
+import { paceScale, speedScale } from '../../domain/treadmill'
 import '../../styles/treadmill.css'
 
-const min = 120
-const max = 1200
+const { min, max } = paceScale
 const favoritesKey = 'pacelab-treadmill-favorites-v1'
 
 function readFavorites(): number[] {
   try {
     const saved = JSON.parse(localStorage.getItem(favoritesKey) ?? '[]')
-    if (Array.isArray(saved))
-      return saved.filter((n) => Number.isInteger(n) && n >= min && n <= max)
+    if (Array.isArray(saved)) return saved.filter((n) => Number.isFinite(n) && n >= min && n <= max)
   } catch {
     // The converter also works without browser storage.
   }
@@ -22,13 +21,24 @@ function readFavorites(): number[] {
 export function Treadmill() {
   const [favorites, setFavorites] = useState(readFavorites)
   const [storageError, setStorageError] = useState(false)
-  const [pace, setPace] = useState(300)
-  const [scale, setScale] = useState({ origin: 300, step: 1 })
+  const [scale, setScale] = useState({ mode: paceScale, anchor: 300, step: 1 })
+  const [index, setIndex] = useState(0)
   const wheel = useRef<HTMLDivElement>(null)
-  const { origin, step } = scale
-  // Anchor the new intervals at the selected pace, even for an odd second.
-  const first = min + ((origin - min) % step)
-  const last = max - ((max - first) % step)
+  const { mode, anchor, step } = scale
+  const bySpeed = mode === speedScale
+  const other = bySpeed ? paceScale : speedScale
+  const origin = mode.fromPace(anchor)
+  const delta = step * mode.direction
+  const first = -Math.floor(Math.abs(origin - (bySpeed ? mode.max : mode.min)) / step)
+  const last = Math.floor(Math.abs(origin - (bySpeed ? mode.min : mode.max)) / step)
+  const current = origin + index * delta
+  // Keep the original conversion at the center even when the displayed unit is rounded.
+  const pace = index === 0 ? anchor : mode.toPace(current)
+  const jump = mode.jump * mode.direction
+  const jumpText = mode.interval(mode.jump)
+  const jumpLabel = jumpText + (bySpeed ? ' km/h' : '')
+  const paceLabel = paceText(pace) + ' min/km'
+  const speedLabel = treadmillSpeed(pace) + ' km/h'
   const starred = favorites.includes(pace)
 
   function toggleFavorite(value: number) {
@@ -44,16 +54,16 @@ export function Treadmill() {
     }
   }
 
-  function center(value: number) {
-    setScale({ origin: value, step })
-    setPace(value)
+  function center(value: number, interval = step, unit = mode) {
+    setScale({ mode: unit, anchor: value, step: interval })
+    setIndex(0)
   }
 
   function select(value: number) {
     const list = wheel.current!
     const next = Math.max(first, Math.min(last, value))
-    list.scrollTop = ((next - first) / step) * list.firstElementChild!.clientHeight
-    setPace(next)
+    list.scrollTop = (next - first) * list.firstElementChild!.clientHeight
+    setIndex(next)
   }
 
   useLayoutEffect(() => {
@@ -77,22 +87,23 @@ export function Treadmill() {
 
   useLayoutEffect(() => {
     const list = wheel.current!
-    list.scrollTop = ((scale.origin - first) / scale.step) * list.firstElementChild!.clientHeight
+    list.scrollTop = -first * list.firstElementChild!.clientHeight
   }, [scale, first])
 
   // Keep the full set of snap points stable during touch scrolling.
   const rows = useMemo(
     () =>
-      Array.from({ length: (last - first) / step + 1 }, (_, index) => {
-        const value = first + index * step
+      Array.from({ length: last - first + 1 }, (_, offset) => {
+        const row = first + offset
+        const value = row === 0 ? anchor : mode.toPace(origin + row * delta)
         return (
-          <div key={value} className="speed-row" data-pace={value}>
-            <span>{paceText(value)}</span>
-            <span>{treadmillSpeed(value)}</span>
+          <div key={row} className="speed-row" data-index={row}>
+            <span>{bySpeed ? treadmillSpeed(value) : paceText(value)}</span>
+            <span>{bySpeed ? paceText(value) : treadmillSpeed(value)}</span>
           </div>
         )
       }),
-    [first, last, step],
+    [first, last, anchor, mode, origin, delta, bySpeed],
   )
 
   return (
@@ -125,38 +136,46 @@ export function Treadmill() {
       {storageError && <p role="alert">Favorites are only available until you leave this tab.</p>}
       <section className="panel converter" aria-label="Pace converter">
         <div className="speed-row speed-labels">
-          <span>Pace (min/km)</span>
-          <span>Speed (km/h)</span>
+          <span>{mode.label}</span>
+          <Button
+            iconOnly
+            aria-label="Swap pace and speed"
+            title="Swap pace and speed"
+            onClick={() => center(pace, other.steps[0], other)}
+          >
+            <ArrowLeftRight />
+          </Button>
+          <span>{other.label}</span>
         </div>
         <div className="pace-picker">
           <div
             className="pace-wheel"
             ref={wheel}
             role="slider"
-            aria-label="Pace"
+            aria-label={mode.name}
             tabIndex={0}
             aria-orientation="vertical"
-            aria-valuemin={first}
-            aria-valuemax={last}
-            aria-valuenow={pace}
-            aria-valuetext={paceText(pace) + ' min/km, ' + treadmillSpeed(pace) + ' km/h'}
+            aria-valuemin={mode.display(origin + (bySpeed ? last : first) * delta)}
+            aria-valuemax={mode.display(origin + (bySpeed ? first : last) * delta)}
+            aria-valuenow={mode.display(current)}
+            aria-valuetext={bySpeed ? speedLabel + ', ' + paceLabel : paceLabel + ', ' + speedLabel}
             onScroll={(event) => {
               const list = event.currentTarget
               const index = Math.round(list.scrollTop / list.firstElementChild!.clientHeight)
-              setPace(Math.max(first, Math.min(last, first + index * step)))
+              setIndex(Math.max(first, Math.min(last, first + index)))
             }}
             onClick={(event) => {
-              const row = (event.target as HTMLElement).closest<HTMLElement>('[data-pace]')
-              if (row) select(Number(row.dataset.pace))
+              const row = (event.target as HTMLElement).closest<HTMLElement>('[data-index]')
+              if (row) select(Number(row.dataset.index))
             }}
             onKeyDown={(event) => {
               const values: Record<string, number> = {
-                ArrowUp: pace - step,
-                ArrowDown: pace + step,
-                ArrowLeft: pace - step,
-                ArrowRight: pace + step,
-                PageUp: pace - 10 * step,
-                PageDown: pace + 10 * step,
+                ArrowUp: index - 1,
+                ArrowDown: index + 1,
+                ArrowLeft: index - 1,
+                ArrowRight: index + 1,
+                PageUp: index - 10,
+                PageDown: index + 10,
                 Home: first,
                 End: last,
               }
@@ -169,20 +188,20 @@ export function Treadmill() {
             {rows}
           </div>
           <div className="speed-row pace-selection" aria-hidden="true">
-            <span>{paceText(pace)}</span>
-            <span>{treadmillSpeed(pace)}</span>
+            <span>{bySpeed ? treadmillSpeed(pace) : paceText(pace)}</span>
+            <span>{bySpeed ? paceText(pace) : treadmillSpeed(pace)}</span>
           </div>
         </div>
         <div className="pace-actions">
-          <Button disabled={pace === first} onClick={() => select(pace - step)}>
+          <Button disabled={index === first} onClick={() => select(index - 1)}>
             <ArrowUp /> Faster
           </Button>
           <Button
-            aria-label="Faster by 0:30"
-            disabled={pace - 30 < min}
-            onClick={() => center(pace - 30)}
+            aria-label={'Faster by ' + jumpLabel}
+            disabled={current - jump < mode.min || current - jump > mode.max}
+            onClick={() => center(mode.toPace(current - jump))}
           >
-            <ChevronsUp /> 0:30
+            <ChevronsUp /> {jumpText}
           </Button>
           <Button
             aria-label="Favorite pace"
@@ -193,26 +212,22 @@ export function Treadmill() {
             <Star fill={starred ? 'currentColor' : 'none'} />
           </Button>
           <Button
-            aria-label="Slower by 0:30"
-            disabled={pace + 30 > max}
-            onClick={() => center(pace + 30)}
+            aria-label={'Slower by ' + jumpLabel}
+            disabled={current + jump < mode.min || current + jump > mode.max}
+            onClick={() => center(mode.toPace(current + jump))}
           >
-            0:30 <ChevronsDown />
+            {jumpText} <ChevronsDown />
           </Button>
-          <Button disabled={pace === last} onClick={() => select(pace + step)}>
+          <Button disabled={index === last} onClick={() => select(index + 1)}>
             Slower <ArrowDown />
           </Button>
         </div>
         <div className="pace-step">
           <strong>Step</strong>
-          <div className="view-options" role="group" aria-label="Pace step">
-            {[1, 5, 10, 15, 30, 60].map((value) => (
-              <button
-                key={value}
-                aria-pressed={step === value}
-                onClick={() => setScale({ origin: pace, step: value })}
-              >
-                {paceText(value)}
+          <div className="view-options" role="group" aria-label={mode.name + ' step'}>
+            {mode.steps.map((value) => (
+              <button key={value} aria-pressed={step === value} onClick={() => center(pace, value)}>
+                {mode.interval(value)}
               </button>
             ))}
           </div>

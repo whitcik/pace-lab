@@ -18,6 +18,8 @@ GPX support is temporarily disabled. Existing GPX plans and drafts stay in brows
 
 Open **Treadmill** to start at 5:00 min/km (12.00 km/h). Scroll, tap a row or use **Faster** and **Slower** to center a pace from 2:00 to 20:00 min/km. The arrow keys work when the list has focus. **Step** changes the interval from one second to 5, 10, 15, 30 or 60 seconds while keeping the selected pace centered. The double arrows move 30 seconds faster or slower, regardless of the step.
 
+Use the swap button between **Pace** and **Speed** to put speed first and keep the selected conversion. **Faster** and **Slower** then change speed by the selected **Step** (0.1, 0.2, 0.5, 1, 2 or 5 km/h). The double arrows change speed by 1 km/h. Switching columns resets the step to 0.1 km/h or one second.
+
 Tap the star to pin or unpin the selected conversion. Each favorite shows pace above speed. Tap the numbers to select it or the **×** above them to remove it without changing your pace. Favorites stay in this browser’s local storage, separate from race plans. The converter always uses kilometers, even when the planner uses miles.
 
 ## Run locally

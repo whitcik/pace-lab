@@ -72,9 +72,17 @@
   align-items: center;
 }
 .speed-labels {
+  position: relative;
+  min-height: 42px;
   font-weight: 600;
   color: var(--text);
   margin-bottom: 6px;
+}
+.speed-labels .icon-button {
+  position: absolute;
+  justify-self: center;
+  color: var(--accent-ink);
+  background: var(--tint);
 }
 .pace-picker {
   --row: 36px;
@@ -171,6 +179,9 @@
   }
 }
 @media (max-width: 350px) {
+  .speed-labels {
+    font-size: 12px;
+  }
   .pace-actions .button,
   .pace-step .view-options button {
     font-size: 12px;
