@@ -53,6 +53,10 @@ export function splitIntervals(plan: Pick<Plan, 'unit' | 'course'>) {
   const length = plan.course.distance / unitLength(plan.unit)
   if (length <= 1) return [0.05, 0.1, 1]
   if (length <= 5) return [0.25, 0.5, 1]
+  if (plan.unit === 'km') {
+    if (length === 10) return [1, 2, 5]
+    if (length === 21.0975 || length === 42.195) return [1, 2, 5, 10]
+  }
   return [1, 5, 10]
 }
 

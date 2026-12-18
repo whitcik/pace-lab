@@ -58,6 +58,27 @@ test('serves bundled dependency licenses under the deployment subdirectory', asy
   expect(apacheText).toContain('END OF TERMS AND CONDITIONS')
 })
 
+test('supports 2 km splits across the 10K, half marathon and marathon', async ({ page }) => {
+  const options = page.getByRole('group', { name: 'Split length' }).getByRole('button')
+  await expect(options).toHaveText(['1 km', '2 km', '5 km'])
+  await options.first().focus()
+  await page.keyboard.press('Tab')
+  await expect(button(page, '2 km')).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('row')).toHaveCount(6)
+  await expect(page.getByRole('row').last()).toContainText('00:50:00')
+
+  for (const [race, finish] of [
+    ['Half marathon', '20–21.0975 km'],
+    ['Marathon', '42–42.195 km'],
+  ]) {
+    await preset(page, race).click()
+    await expect(options).toHaveText(['1 km', '2 km', '5 km', '10 km'])
+    await expect(button(page, '2 km')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('row').last()).toContainText(finish)
+  }
+})
+
 test('starts offline by distance, with keyboard chart and distance controls', async ({ page }) => {
   const assets = await page.evaluate(() =>
     performance.getEntriesByType('resource').map((e) => e.name),
