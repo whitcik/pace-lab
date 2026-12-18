@@ -109,14 +109,16 @@ export function calculateSplits(
   })
 }
 
-/** Interpolate inside the split that contains halfway, using the table's rounded times. */
+/** Interpolate between the same rounded boundaries used by the split table. */
+export function elapsedAt(splits: Split[], km: number) {
+  const cross = splits.find((s) => s.end >= km)
+  if (!cross) return splits.at(-1)!.elapsed
+  return Math.round(cross.elapsed - (cross.seconds * (cross.end - km)) / (cross.end - cross.start))
+}
+
 export function halfTimes(splits: Split[]) {
   const finish = splits.at(-1)!
-  const half = finish.end / 2
-  const cross = splits.find((s) => s.end >= half)!
-  const first = Math.round(
-    cross.elapsed - (cross.seconds * (cross.end - half)) / (cross.end - cross.start),
-  )
+  const first = elapsedAt(splits, finish.end / 2)
   return { first, second: finish.elapsed - first }
 }
 

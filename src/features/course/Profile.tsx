@@ -4,6 +4,7 @@ import { gradeAt, pointAt } from '../../domain/course'
 import { paceText, signed } from '../../domain/format'
 import { unitLength, type Course, type Unit } from '../../domain/model'
 import { paceAt, type Split } from '../../domain/pacing'
+import { chartScale, distanceLabels } from './chartScale'
 
 const views = { Elevation: Mountain, Grade: TrendingUp, Pace: Activity }
 type View = keyof typeof views
@@ -15,10 +16,6 @@ interface Props {
   onCursor: (km: number | null) => void
 }
 
-function tickInterval(range: number, count: number) {
-  const scale = 10 ** Math.floor(Math.log10(range / count))
-  return [1, 2, 2.5, 5, 10].find((n) => n * scale >= range / count)! * scale
-}
 function series(view: View, course: Course, splits: Split[]) {
   const pace = view === 'Pace' || course.source === 'distance'
   const values = pace
@@ -27,20 +24,8 @@ function series(view: View, course: Course, splits: Split[]) {
         const km = (course.distance * i) / 600
         return view === 'Grade' ? gradeAt(course, km) : pointAt(course.points, km).elevation
       })
-  const min = Math.min(...values),
-    max = Math.max(...values)
-  const padding = pace ? Math.max(10, Math.round((max - min) * 0.1)) : 0
-  const tick = tickInterval(max - min + 2 * padding || 3, 4)
-  const step = view === 'Grade' ? Math.max(0.1, tick) : Math.ceil(tick)
-  const low = pace
-    ? Math.max(0, Math.floor((min - padding) / step) * step)
-    : Math.floor(min / step) * step - (max === min ? step : 0)
-  const high = Math.ceil((max + padding) / step) * step + (!pace && max === min ? step : 0)
-  const y = (value: number) => 100 - (100 * (value - low)) / (high - low)
-  const ticks = Array.from(
-    { length: Math.round((high - low) / step) + 1 },
-    (_, i) => low + i * step,
-  )
+  const scale = chartScale(values, pace ? 'Pace' : view)
+  const { y } = scale
   // Draw each pace over its actual distance, including short final splits.
   let path = '',
     fill = ''
@@ -58,7 +43,7 @@ function series(view: View, course: Course, splits: Split[]) {
     path = values.map((v, i) => (i ? 'L' : 'M') + i + ' ' + y(v).toFixed(2)).join('')
     fill = path + 'L600 100H0Z'
   }
-  return { values, min, max, low, high, ticks, path, fill, y }
+  return { values, ...scale, path, fill }
 }
 
 export function Profile({ course, unit, splits, cursor, onCursor }: Props) {
@@ -69,8 +54,7 @@ export function Profile({ course, unit, splits, cursor, onCursor }: Props) {
     [view, course, splits],
   )
   const distance = course.distance / unitLength(unit)
-  const interval = tickInterval(distance, 9)
-  const labels = Array.from({ length: Math.floor(distance / interval) + 1 }, (_, i) => i * interval)
+  const labels = distanceLabels(distance)
   function format(v: number, axis = false) {
     if (view === 'Pace') return paceText(v) + (axis ? '' : ' /' + unit)
     if (view === 'Grade') return signed(v, 1) + '%'

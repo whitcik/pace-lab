@@ -19,10 +19,18 @@ interface Props {
   onTarget: (seconds: number) => string | undefined
   onStrategy: (key: Strategy) => void
   onPercent: (value: number) => void
+  comparing: boolean
   onCompare: () => void
 }
 
-export function RaceControls({ plan, onTarget, onStrategy, onPercent, onCompare }: Props) {
+export function RaceControls({
+  plan,
+  onTarget,
+  onStrategy,
+  onPercent,
+  comparing,
+  onCompare,
+}: Props) {
   const [draft, setDraft] = useState<{ field: 'time' | 'pace'; value: string }>()
   const distance = plan.course.distance / unitLength(plan.unit)
   const average = paceText(plan.target / distance)
@@ -101,7 +109,7 @@ export function RaceControls({ plan, onTarget, onStrategy, onPercent, onCompare 
       )}
       <div className="strategy-heading">
         <h2 id="strategy-heading">Pacing strategy</h2>
-        <Button variant="link" onClick={onCompare}>
+        <Button id="compare-trigger" aria-expanded={comparing} variant="link" onClick={onCompare}>
           <ArrowLeftRight /> Compare
         </Button>
       </div>

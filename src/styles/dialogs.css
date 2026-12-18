@@ -189,46 +189,6 @@ dialog::backdrop {
 .toast svg {
   color: #81e7c7;
 }
-dialog.wide {
-  width: min(94%, 690px);
-}
-.comparison {
-  font-variant-numeric: tabular-nums;
-}
-.compare-row {
-  display: grid;
-  grid-template-columns: 1.7fr 1fr 1fr 1.15fr;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 12px;
-  margin: 6px 0;
-  font-weight: 530;
-  font-size: 14px;
-}
-.compare-row span:first-child {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.compare-row:first-child {
-  padding-block: 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-label.compare-row {
-  cursor: pointer;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-label.compare-row:has(:checked) {
-  background: var(--tint);
-  border-color: var(--accent);
-}
-.compare-row svg {
-  width: 30px;
-}
 dialog.map {
   width: min(1280px, 94%);
 }
@@ -244,33 +204,9 @@ dialog.map {
   border-radius: 10px;
   overflow: hidden;
 }
-.range-unit {
-  display: none;
-}
 @media (max-width: 650px) {
   .dialog-content {
     padding: 18px;
-  }
-  .compare-row {
-    grid-template-columns: 1.3fr 1fr 1fr;
-    gap: 6px;
-    font-size: 12px;
-    padding: 12px 5px;
-  }
-  .compare-row svg,
-  .compare-row:first-child span:last-child {
-    display: none;
-  }
-  label.compare-row span:last-child {
-    grid-column: 1 / -1;
-    color: var(--muted);
-    padding-left: 24px;
-  }
-  .range-unit {
-    display: inline;
-  }
-  .compare-row span:first-child {
-    gap: 6px;
   }
   .actions {
     gap: 6px;

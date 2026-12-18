@@ -9,13 +9,12 @@ import { calculateSplits, targetError } from './domain/pacing'
 import { DistancePicker } from './features/planner/DistancePicker'
 import { CoursePanel } from './features/course/CoursePanel'
 import { RaceControls } from './features/planner/RaceControls'
-import { CompareDialog } from './features/planner/CompareDialog'
 import { NameDialog, ImportDialog, Library } from './features/plans/PlanDialogs'
 import { usePlans } from './features/plans/usePlans'
 import { Splits } from './features/splits/Splits'
 import { PaceBand } from './features/splits/PaceBand'
 
-type Modal = 'save' | 'rename' | 'library' | 'import' | 'compare' | 'band' | 'settings'
+type Modal = 'save' | 'rename' | 'library' | 'import' | 'band' | 'settings'
 interface Confirmation {
   title: string
   description: string
@@ -29,6 +28,7 @@ export default function App() {
   const { course, unit } = plan
   const [modal, setModal] = useState<Modal>()
   const [confirmation, setConfirmation] = useState<Confirmation>()
+  const [comparing, setComparing] = useState(false)
   const [cursor, setCursor] = useState<number | null>(null)
   const [notice, setNotice] = useState('')
   const [revision, setRevision] = useState(0)
@@ -49,6 +49,7 @@ export default function App() {
   }
   function load(next: Plan, nextId?: string, map = online) {
     function action() {
+      setComparing(false)
       open(next, nextId, map)
       setCursor(null)
       setRevision((n) => n + 1)
@@ -142,9 +143,21 @@ export default function App() {
               }
               onStrategy={(strategy) => change({ strategy })}
               onPercent={(splitPercent) => change({ splitPercent })}
-              onCompare={() => show('compare')}
+              comparing={comparing}
+              onCompare={() => setComparing(!comparing)}
             />
-            <CoursePanel plan={plan} splits={splits} online={online} highlighted={cursor} />
+            <CoursePanel
+              comparing={comparing}
+              onCloseCompare={() => {
+                setComparing(false)
+                document.getElementById('compare-trigger')?.focus()
+              }}
+              onApply={change}
+              plan={plan}
+              splits={splits}
+              online={online}
+              highlighted={cursor}
+            />
           </div>
           <Splits
             plan={plan}
@@ -208,16 +221,6 @@ export default function App() {
               online={online}
               onImport={(plan, map) => load(plan, undefined, map)}
               onClose={close}
-            />
-          )}
-          {modal === 'compare' && (
-            <CompareDialog
-              plan={plan}
-              onClose={close}
-              onApply={(strategy) => {
-                change({ strategy })
-                close()
-              }}
             />
           )}
           {modal === 'band' && <PaceBand plan={plan} splits={splits} onClose={close} />}

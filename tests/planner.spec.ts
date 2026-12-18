@@ -115,9 +115,73 @@ test('starts offline by distance, with keyboard chart and distance controls', as
   await chart.press('ArrowRight')
   await expect(chart).toHaveValue('1')
   await button(page, 'Compare').click()
-  await expect(page.getByRole('dialog')).not.toContainText('Even effort')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Compare strategies' })).not.toContainText(
+    'Even effort',
+  )
+  await expect(page.getByRole('combobox', { name: 'Strategy A' })).toBeFocused()
   await page.keyboard.press('Escape')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('keeps even pace as a fixed reference outside both strategy selectors', async ({ page }) => {
+  await button(page, 'Compare').press('Enter')
+  const panel = page.getByRole('region', { name: 'Compare strategies' })
+  await expect(panel.locator('option[value="even"]')).toHaveCount(0)
+  await expect(panel.getByText('Even pace 5:00/km')).toBeVisible()
+  await expect(panel.locator('.graph svg path')).toHaveCount(2)
+  const baseline = panel.locator('.graph svg line')
+  // A horizontal SVG line has a zero-height bounding box even with a visible stroke.
+  await expect(panel.locator('.graph svg')).toBeVisible()
+  await expect(baseline).toHaveAttribute('stroke-dasharray', '6 4')
+  await expect(baseline).toHaveAttribute('y1', '50')
+  await expect(baseline).toHaveAttribute('y2', '50')
+  expect(await baseline.evaluate((line) => line.getBoundingClientRect().width)).toBeGreaterThan(0)
+  const slider = panel.getByRole('slider')
+  await expect(slider).toHaveAttribute(
+    'aria-valuetext',
+    /^5 km.*B ahead by 01:00.*Even pace 5:00 per km.*Negative split 25:30.*Positive split 24:30/,
+  )
+  await slider.press('Home')
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveAttribute(
+    'aria-valuetext',
+    /^1 km.*B ahead by 00:22.*Negative split 05:11/,
+  )
+  await slider.press('End')
+  await expect(panel.getByText('Level')).toBeVisible()
+  await panel.getByLabel('Strategy B').selectOption('negative')
+  await expect(panel).toContainText('Same split paces')
+  await page.keyboard.press('Escape')
+  await expect(button(page, 'Compare')).toBeFocused()
+  await expect(page.getByRole('radio', { name: /Even pace/ })).toBeChecked()
+})
+
+test('compares two independent negative splits and applies only the chosen variation', async ({
+  page,
+}) => {
+  await button(page, 'Compare').click()
+  const panel = page.getByRole('region', { name: 'Compare strategies' })
+  await panel.getByLabel('Strategy B').selectOption('negative')
+  await panel.getByLabel('Pace variation B').selectOption('8')
+  await expect(panel.getByLabel('Pace variation A')).toHaveValue('4')
+  await expect(panel.getByRole('slider')).toHaveAttribute(
+    'aria-valuetext',
+    /^5 km.*A ahead by 00:30.*A Negative split 25:30.*B Negative split 26:00/,
+  )
+  await expect(page.getByRole('radio', { name: /Even pace/ })).toBeChecked()
+  await panel.getByRole('slider').press('Home')
+  await panel.getByRole('slider').press('ArrowRight')
+  await expect(panel).toContainText('A faster by 0:11/km')
+  await button(page, 'Halfway').click()
+  await expect(panel).toContainText('At 5 km')
+  await button(page, 'Use B').click()
+  await expect(page.getByRole('slider', { name: 'Pace variation' })).toHaveValue('8')
+  await expect(page.getByRole('row').nth(1)).toContainText('5:22')
+  await button(page, 'Compare').click()
+  await panel.getByLabel('Pace variation A').selectOption('3.5')
+  await button(page, 'Use A').click()
+  await expect(page.getByRole('slider', { name: 'Pace variation' })).toHaveValue('3.5')
 })
 
 test('links the GPX profile and map offline and can return to distance planning', async ({
@@ -138,6 +202,12 @@ test('links the GPX profile and map offline and can return to distance planning'
   const chart = page.getByRole('slider', { name: 'Grade by distance' })
   await chart.press('ArrowRight')
   await expect(chart).toHaveValue('1')
+  await button(page, 'Compare').click()
+  await expect(page.getByRole('region', { name: 'Compare strategies' })).toContainText(
+    'Even effort',
+  )
+  await button(page, 'Back to chart').click()
+  await expect(chart).toBeVisible()
   await button(page, 'Expand map').click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
@@ -164,8 +234,7 @@ test('changes target, compares strategies, and balances edited splits', async ({
   await preset(page, 'Marathon').click()
   await page.getByLabel('Target time').fill('03:45:00')
   await button(page, 'Compare').click()
-  await page.getByRole('dialog').getByText('Negative split', { exact: true }).click()
-  await button(page, 'Apply strategy').click()
+  await button(page, 'Use A').click()
   await expect(page.getByRole('radio', { name: /Negative split/ })).toBeChecked()
   await button(page, 'Edit split 1').click()
   const pace = page.getByLabel('Pace (min/km)')
@@ -176,6 +245,15 @@ test('changes target, compares strategies, and balances edited splits', async ({
   await button(page, 'Apply pace').click()
   await expect(page.getByRole('row').nth(1)).toContainText('5:15')
   await expect(page.getByRole('row').last()).toContainText('03:45:00')
+  await button(page, 'Compare').click()
+  const checkpoint = page.getByRole('slider', { name: 'Comparison checkpoint' })
+  await checkpoint.press('Home')
+  await checkpoint.press('ArrowRight')
+  await expect(checkpoint).toHaveAttribute(
+    'aria-valuetext',
+    /Level.*Even pace 5:20 per km.*A Negative split 05:15.*B Negative split 05:15/,
+  )
+  await button(page, 'Back to chart').click()
   await preset(page, '5 km').click()
   await button(page, 'Cancel').click()
   await expect(page.getByRole('row').nth(1)).toContainText('5:15')
@@ -253,6 +331,12 @@ test('prints just the band with the final target', async ({ page }, testInfo) =>
 })
 
 test('has no automated WCAG A/AA violations on the planner', async ({ page }) => {
+  await checkAccessibility(page)
+  await button(page, 'Compare').click()
+  await checkAccessibility(page)
+})
+
+async function checkAccessibility(page: Page) {
   const report = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()
@@ -262,7 +346,7 @@ test('has no automated WCAG A/AA violations on the planner', async ({ page }) =>
       v.nodes.slice(0, 3).map((n) => [n.target, n.failureSummary]),
     ]),
   ).toEqual([])
-})
+}
 test('keeps planning usable when the browser blocks storage', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(window, 'indexedDB', {
@@ -306,12 +390,12 @@ test('tunes both directions and keeps saved percentages separate from the draft'
   await expect(page.getByText('00:27:30', { exact: true }).first()).toBeVisible()
   await button(page, 'Compare').click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('20%')
-  await expect(dialog.getByRole('radio', { name: /Negative split/ })).toHaveAccessibleName(
-    /00:27:30.*00:22:30/,
-  )
-  await dialog.getByText('Positive split', { exact: true }).click()
-  await button(page, 'Apply strategy').click()
+  const comparison = page.getByRole('region', { name: 'Compare strategies' })
+  await expect(comparison.getByLabel('Pace variation A')).toHaveValue('20')
+  await expect(comparison.locator('.compare-row.option-A')).toContainText('27:3022:30')
+  await comparison.getByLabel('Strategy B').selectOption('positive')
+  await comparison.getByLabel('Pace variation B').selectOption('20')
+  await button(page, 'Use B').click()
   await expect(slider).toHaveValue('20')
   await expect(rows.nth(1)).toContainText('4:06')
   await button(page, 'Save plan').click()

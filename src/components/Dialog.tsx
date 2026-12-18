@@ -6,7 +6,7 @@ interface Props {
   title: string
   onClose: () => void
   children: ReactNode
-  size?: 'wide' | 'map'
+  size?: 'map'
 }
 export function Dialog({ title, onClose, children, size }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
