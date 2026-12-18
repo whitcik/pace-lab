@@ -69,11 +69,14 @@ interface Props {
   cursor: number
   onCursor: (km: number | null) => void
   onClose: () => void
-  onApply: (variant: Variant) => void
+  onApply: (variant: Variant & Pick<Plan, 'overrides'>) => void
 }
 
 export function Comparison({ plan, cursor, onCursor, onClose, onApply }: Props) {
   const { course, unit } = plan
+  const [ignored, setIgnored] = useState<Plan['overrides']>()
+  const unlocked = ignored === plan.overrides
+  const preview = useMemo(() => (unlocked ? { ...plan, overrides: {} } : plan), [plan, unlocked])
   const [customA, setA] = useState<Variant>()
   const [b, setB] = useState(() => alternative(plan))
   const a = useMemo(() => customA ?? initialA(plan), [customA, plan])
@@ -85,19 +88,22 @@ export function Comparison({ plan, cursor, onCursor, onClose, onApply }: Props) 
     return () => onCursor(null)
   }, [onCursor])
   const { series, paths, even, ticks, y, same, stops, distance } = useMemo(
-    () => compare(plan, a, b),
-    [plan, a, b],
+    () => compare(preview, a, b),
+    [preview, a, b],
   )
   const km = Math.min(cursor, course.distance)
   const label = (d: number) => distanceText(d / unitLength(unit)) + ' ' + unit
   const x = (d: number) => (100 * d) / course.distance
   const current = series[0].find((s) => s.end >= km) ?? series[0].at(-1)!
+  const locked = current.number in preview.overrides
   const readings = series.map((splits, i) => {
     const { strategy, splitPercent } = variants[i]
     const elapsed = elapsedAt(splits, km)
     const pace = paceAt(splits, km)
     const active =
-      strategy === plan.strategy && (!isProgressive(strategy) || splitPercent === plan.splitPercent)
+      !unlocked &&
+      strategy === plan.strategy &&
+      (!isProgressive(strategy) || splitPercent === plan.splitPercent)
     return { strategy, splitPercent, elapsed, pace, active }
   })
   const delta = Math.round(readings[1].pace) - Math.round(readings[0].pace)
@@ -159,6 +165,19 @@ export function Comparison({ plan, cursor, onCursor, onClose, onApply }: Props) 
           )
         })}
       </div>
+      {Object.keys(plan.overrides).length > 0 && (
+        <>
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={unlocked}
+              onChange={(e) => setIgnored(e.target.checked ? plan.overrides : undefined)}
+            />
+            Compare without locked paces
+          </label>
+          {unlocked && <p className="note">Using A or B will reset all custom paces.</p>}
+        </>
+      )}
       <div className="compare-heading metric">
         <strong>
           Pace by distance <small>min/{unit}</small>
@@ -232,7 +251,7 @@ export function Comparison({ plan, cursor, onCursor, onClose, onApply }: Props) 
           aria-label="Comparison checkpoint"
           aria-valuetext={[
             label(km),
-            lead,
+            locked ? 'Pace locked. ' + lead : lead,
             'Even pace ' + paceText(even) + ' per ' + unit,
             ...readings.map(
               (r, i) =>
@@ -280,6 +299,7 @@ export function Comparison({ plan, cursor, onCursor, onClose, onApply }: Props) 
               variant="outline"
               onClick={() => {
                 onApply({
+                  overrides: preview.overrides,
                   strategy,
                   splitPercent: isProgressive(strategy) ? splitPercent : plan.splitPercent,
                 })
@@ -296,15 +316,16 @@ export function Comparison({ plan, cursor, onCursor, onClose, onApply }: Props) 
           {distanceText(current.start / unitLength(unit))}–{label(current.end)}
         </span>
         <span>
-          {delta === 0
-            ? 'Same pace'
-            : (delta > 0 ? 'A' : 'B') + ' faster by ' + paceText(Math.abs(delta)) + '/' + unit}
+          {locked
+            ? 'Pace locked'
+            : delta === 0
+              ? 'Same pace'
+              : (delta > 0 ? 'A' : 'B') + ' faster by ' + paceText(Math.abs(delta)) + '/' + unit}
         </span>
       </div>
-      {(same || Object.keys(plan.overrides).length > 0) && (
+      {same && (
         <p className="compare-note">
-          {same && 'Same split paces. Change a strategy, its variation or the split length. '}
-          {Object.keys(plan.overrides).length > 0 && 'Locked paces stay fixed in both plans.'}
+          Same split paces. Change a strategy, its variation or the split length.
         </p>
       )}
     </section>

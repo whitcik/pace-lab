@@ -1,5 +1,7 @@
+import { gpxEnabled } from '../../features'
 import {
   Bookmark,
+  Gauge,
   FolderOpen,
   Map,
   ListOrdered,
@@ -26,8 +28,9 @@ interface Props {
 export function SiteHeader({
   show,
   hasRoute,
+  treadmill,
   onNew,
-}: Pick<Props, 'show'> & { hasRoute: boolean; onNew: () => void }) {
+}: Pick<Props, 'show'> & { treadmill: boolean; hasRoute: boolean; onNew: () => void }) {
   return (
     <header className="site-header">
       <div className="wrap header-inner">
@@ -36,33 +39,54 @@ export function SiteHeader({
           <span>PaceLab</span>
         </a>
         <nav aria-label="Main navigation">
-          <button aria-current="page" onClick={() => window.scrollTo({ top: 0 })}>
+          <button
+            aria-current={!treadmill ? 'page' : undefined}
+            onClick={() => {
+              location.hash = 'planner'
+              window.scrollTo({ top: 0 })
+            }}
+          >
             <Map /> Planner
+          </button>
+          <button
+            aria-current={treadmill ? 'page' : undefined}
+            onClick={() => {
+              location.hash = 'treadmill'
+              window.scrollTo({ top: 0 })
+            }}
+          >
+            <Gauge /> Treadmill
           </button>
           <button onClick={() => show('library')}>
             <FolderOpen /> <span>My plans</span>
           </button>
         </nav>
-        <div className="toolbar">
-          <div className="view-options plan-mode" role="group" aria-label="Course source">
-            <button aria-pressed={!hasRoute} onClick={() => hasRoute && onNew()}>
-              <Ruler /> No GPX
-            </button>
-            <button aria-pressed={hasRoute} onClick={() => show('import')}>
-              <Upload /> Import GPX
-            </button>
+        {!treadmill && (
+          <div className="toolbar">
+            {gpxEnabled && (
+              <>
+                <div className="view-options plan-mode" role="group" aria-label="Course source">
+                  <button aria-pressed={!hasRoute} onClick={() => hasRoute && onNew()}>
+                    <Ruler /> No GPX
+                  </button>
+                  <button aria-pressed={hasRoute} onClick={() => show('import')}>
+                    <Upload /> Import GPX
+                  </button>
+                </div>
+                <span className="divider" />
+              </>
+            )}
+            <Button
+              variant="quiet"
+              iconOnly
+              aria-label="Settings"
+              title="Settings"
+              onClick={() => show('settings')}
+            >
+              <Settings2 />
+            </Button>
           </div>
-          <span className="divider" />
-          <Button
-            variant="quiet"
-            iconOnly
-            aria-label="Settings"
-            title="Settings"
-            onClick={() => show('settings')}
-          >
-            <Settings2 />
-          </Button>
-        </div>
+        )}
       </div>
     </header>
   )

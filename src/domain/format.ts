@@ -32,3 +32,7 @@ export function signed(value: number, precision = 0): string {
   if (Number(fixed) === 0) return (0).toFixed(precision)
   return value > 0 ? '+' + fixed : fixed
 }
+
+export function treadmillSpeed(secondsPerKm: number): string {
+  return (3600 / secondsPerKm).toFixed(2)
+}

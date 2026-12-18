@@ -11,7 +11,7 @@ interface Props {
   splits: Split[]
   comparing: boolean
   onCloseCompare: () => void
-  onApply: (variant: Pick<Plan, 'strategy' | 'splitPercent'>) => void
+  onApply: (variant: Pick<Plan, 'strategy' | 'splitPercent' | 'overrides'>) => void
   online: boolean
   highlighted: number | null
 }

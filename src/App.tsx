@@ -1,5 +1,7 @@
+import { gpxEnabled } from './features'
 import { useEffect, useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
+import { Treadmill } from './features/planner/Treadmill'
 import { SiteHeader, PlanTitle } from './features/planner/PlannerHeader'
 import { Button } from './components/Button'
 import { Dialog } from './components/Dialog'
@@ -23,6 +25,14 @@ interface Confirmation {
 }
 
 export default function App() {
+  const [treadmill, setTreadmill] = useState(location.hash === '#treadmill')
+  useEffect(() => {
+    function navigate() {
+      setTreadmill(location.hash === '#treadmill')
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
   const { workspace, ready, saved, issue, update, open, save, remove, setOnline } = usePlans()
   const { plan, id, dirty, online } = workspace
   const { course, unit } = plan
@@ -49,6 +59,7 @@ export default function App() {
   }
   function load(next: Plan, nextId?: string, map = online) {
     function action() {
+      if (treadmill) location.hash = 'planner'
       setComparing(false)
       open(next, nextId, map)
       setCursor(null)
@@ -120,58 +131,69 @@ export default function App() {
   return (
     <>
       <div className="app-shell">
-        <a className="skip" href="#planner">
-          Skip to planner
+        <a className="skip" href={treadmill ? '#treadmill' : '#planner'}>
+          Skip to {treadmill ? 'treadmill' : 'planner'}
         </a>
-        <SiteHeader show={show} hasRoute={course.source === 'gpx'} onNew={newPlan} />
-        <main className="wrap" id="planner">
-          {issue && (
-            <p role="alert" className="error">
-              {issue}
-            </p>
-          )}
-          <PlanTitle plan={plan} show={show} changed={Boolean(id && dirty)} />
-          <div className="dashboard" key={revision}>
-            {course.source === 'distance' && (
-              <DistancePicker km={course.distance} unit={unit} onDistance={changeDistance} />
+        <SiteHeader
+          treadmill={treadmill}
+          show={show}
+          hasRoute={course.source === 'gpx'}
+          onNew={newPlan}
+        />
+        {treadmill ? (
+          <Treadmill />
+        ) : (
+          <main className="wrap" id="planner">
+            {issue && (
+              <p role="alert" className="error">
+                {issue}
+              </p>
             )}
-            <RaceControls
-              key={course.distance + unit}
-              plan={plan}
-              onTarget={(seconds) =>
-                seconds !== plan.target ? change({ target: seconds }) : undefined
-              }
-              onStrategy={(strategy) => change({ strategy })}
-              onPercent={(splitPercent) => change({ splitPercent })}
-              comparing={comparing}
-              onCompare={() => setComparing(!comparing)}
-            />
-            <CoursePanel
-              comparing={comparing}
-              onCloseCompare={() => {
-                setComparing(false)
-                document.getElementById('compare-trigger')?.focus()
-              }}
-              onApply={change}
+            <PlanTitle plan={plan} show={show} changed={Boolean(id && dirty)} />
+            <div className="dashboard" key={revision}>
+              {course.source === 'distance' && (
+                <DistancePicker km={course.distance} unit={unit} onDistance={changeDistance} />
+              )}
+              <RaceControls
+                key={course.distance + unit}
+                plan={plan}
+                onTarget={(seconds) =>
+                  seconds !== plan.target ? change({ target: seconds }) : undefined
+                }
+                onStrategy={(strategy) => change({ strategy })}
+                onPercent={(splitPercent) => change({ splitPercent })}
+                comparing={comparing}
+                onCompare={() => setComparing(!comparing)}
+              />
+              <CoursePanel
+                comparing={comparing}
+                onCloseCompare={() => {
+                  setComparing(false)
+                  document.getElementById('compare-trigger')?.focus()
+                }}
+                onApply={change}
+                plan={plan}
+                splits={splits}
+                online={online}
+                highlighted={cursor}
+              />
+            </div>
+            <Splits
               plan={plan}
               splits={splits}
-              online={online}
-              highlighted={cursor}
+              onInterval={(n) => changeInterval(n, unit)}
+              onOverrides={(overrides) => change({ overrides })}
+              onCursor={setCursor}
             />
-          </div>
-          <Splits
-            plan={plan}
-            splits={splits}
-            onInterval={(n) => changeInterval(n, unit)}
-            onOverrides={(overrides) => change({ overrides })}
-            onCursor={setCursor}
-          />
-          <footer>
-            {course.source === 'distance'
-              ? 'Import a GPX with elevation to plan for climbs and descents.'
-              : 'Distances and terrain adjustments are estimates based on your GPX.'}
-          </footer>
-        </main>
+            {gpxEnabled && (
+              <footer>
+                {course.source === 'distance'
+                  ? 'Import a GPX with elevation to plan for climbs and descents.'
+                  : 'Distances and terrain adjustments are estimates based on your GPX.'}
+              </footer>
+            )}
+          </main>
+        )}
       </div>
       {notice && (
         <div className="toast" role="status">
@@ -215,7 +237,7 @@ export default function App() {
               onDelete={remove}
             />
           )}
-          {modal === 'import' && (
+          {gpxEnabled && modal === 'import' && (
             <ImportDialog
               unit={unit}
               online={online}
@@ -239,17 +261,22 @@ export default function App() {
                 ))}
               </div>
               <p className="note">
-                Elevation is shown in meters. Changing units resets custom split paces.
+                {gpxEnabled && 'Elevation is shown in meters. '}Changing units resets custom split
+                paces.
               </p>
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={online}
-                  onChange={(e) => setOnline(e.target.checked)}
-                />
-                Online street map for imported routes
-              </label>
-              <p className="note">OpenStreetMap receives requests for the visible map area.</p>
+              {gpxEnabled && (
+                <>
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={online}
+                      onChange={(e) => setOnline(e.target.checked)}
+                    />
+                    Online street map for imported routes
+                  </label>
+                  <p className="note">OpenStreetMap receives requests for the visible map area.</p>
+                </>
+              )}
               <div className="actions">
                 <Button variant="primary" onClick={close}>
                   Done

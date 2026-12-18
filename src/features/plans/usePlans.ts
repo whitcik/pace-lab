@@ -1,3 +1,4 @@
+import { gpxEnabled } from '../../features'
 import { useEffect, useState } from 'react'
 import { createStore, del, get, set, values } from 'idb-keyval'
 import { defaultSplitPercent, type GpxCourse, type Plan, type SavedPlan } from '../../domain/model'
@@ -44,6 +45,7 @@ function restoreWorkspace(last: StoredWorkspace): Workspace {
 }
 
 export function usePlans() {
+  const [draftKey, setDraftKey] = useState('current')
   const [workspace, setWorkspace] = useState(initial)
   const [saved, setSaved] = useState<SavedPlan[]>([])
   const [ready, setReady] = useState(false)
@@ -56,13 +58,18 @@ export function usePlans() {
           get<StoredWorkspace>('current', draft),
           values<StoredSnapshot>(plans),
         ])
+        // Keep a paused GPX draft intact while distance planning continues.
+        const paused = !gpxEnabled && last?.plan.course.source === 'gpx'
+        const current = paused ? await get<StoredWorkspace>('distance', draft) : last
         if (!active) return
+        setDraftKey(paused ? 'distance' : 'current')
         setSaved(
           list
+            .filter((item) => gpxEnabled || item.course.source !== 'gpx')
             .map((item) => ({ ...item, ...restorePlan(item) }))
             .sort((a, b) => b.savedAt - a.savedAt),
         )
-        if (last) setWorkspace(restoreWorkspace(last))
+        if (current) setWorkspace(restoreWorkspace(current))
       } catch {
         if (active) setIssue('Local storage is unavailable. You can still plan and export splits.')
       } finally {
@@ -77,13 +84,13 @@ export function usePlans() {
   useEffect(() => {
     async function storeDraft() {
       try {
-        await set('current', workspace, draft)
+        await set(draftKey, workspace, draft)
       } catch {
         setIssue('Could not store the current draft. Check browser storage.')
       }
     }
     if (ready && !issue) void storeDraft()
-  }, [workspace, ready, issue])
+  }, [draftKey, workspace, ready, issue])
   function update(plan: Plan) {
     setWorkspace((current) => ({ ...current, plan, dirty: true }))
   }

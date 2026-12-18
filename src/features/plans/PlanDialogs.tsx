@@ -1,3 +1,4 @@
+import { gpxEnabled } from '../../features'
 import { useState } from 'react'
 import { Bookmark, Check, FileUp, FolderOpen, Trash2, Upload } from 'lucide-react'
 import { Button } from '../../components/Button'
@@ -155,7 +156,7 @@ export function Library({ plans, onClose, onOpen, onNew, onDelete }: LibraryProp
       </ul>
       <div className="actions">
         <Button variant="link" className="push-left" onClick={onNew}>
-          New plan without GPX
+          {gpxEnabled ? 'New plan without GPX' : 'New plan'}
         </Button>
         <Button onClick={onClose}>Close</Button>
       </div>

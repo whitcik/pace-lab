@@ -1,3 +1,4 @@
+import { gpxEnabled } from '../src/features'
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { readFile } from 'node:fs/promises'
@@ -85,7 +86,17 @@ test('starts offline by distance, with keyboard chart and distance controls', as
   )
   const origin = new URL(page.url()).origin
   expect(assets.every((url) => url.startsWith(origin) || url.startsWith('data:'))).toBe(true)
-  await expect(button(page, 'No GPX')).toHaveAttribute('aria-pressed', 'true')
+  if (gpxEnabled) await expect(button(page, 'No GPX')).toHaveAttribute('aria-pressed', 'true')
+  else {
+    await expect(page.getByText(/GPX/i)).toHaveCount(0)
+    await button(page, 'My plans').focus()
+    await page.keyboard.press('Tab')
+    await expect(button(page, 'Settings')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByText(/street map|elevation/i)).toHaveCount(0)
+    await page.keyboard.press('Escape')
+  }
   await expect(button(page, 'Expand map')).toHaveCount(0)
   await expect(page.getByText('Even effort')).toHaveCount(0)
   await expect(page.getByRole('columnheader', { name: 'Elevation' })).toHaveCount(0)
@@ -157,6 +168,41 @@ test('keeps even pace as a fixed reference outside both strategy selectors', asy
   await expect(page.getByRole('radio', { name: /Even pace/ })).toBeChecked()
 })
 
+test('compares the opening marathon kilometer with and without a locked pace', async ({ page }) => {
+  await preset(page, 'Marathon').click()
+  const target = page.getByLabel('Target time')
+  await target.fill('02:48:46')
+  await target.press('Enter')
+  await page.getByRole('button', { name: /^Edit split 1,/ }).click()
+  await button(page, 'Apply pace').click()
+  await button(page, 'Compare').click()
+  const panel = page.getByRole('region', { name: 'Compare strategies' })
+  for (const letter of ['A', 'B'])
+    await panel.getByLabel('Pace variation ' + letter).selectOption('1')
+  const slider = panel.getByRole('slider')
+  await slider.press('Home')
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveAttribute('aria-valuetext', /^1 km.*Pace locked.*Level.*04:00.*04:00/)
+  const unlock = panel.getByLabel('Compare without locked paces')
+  await slider.press('Shift+Tab')
+  await expect(unlock).toBeFocused()
+  await unlock.press('Space')
+  await expect(slider).toHaveAttribute(
+    'aria-valuetext',
+    /^1 km.*B ahead by 00:04.*04:02, 4:02.*03:58, 3:58/,
+  )
+  await expect(panel.locator('.compare-row.option-A')).toContainText('02:44:44')
+  await expect(panel.locator('.compare-row.option-B')).toContainText('02:44:48')
+  await unlock.press('Escape')
+  await expect(button(page, 'Reset pace for split 1')).toBeVisible()
+  await button(page, 'Compare').click()
+  await expect(unlock).not.toBeChecked()
+  await unlock.check()
+  await button(page, 'Use A').click()
+  await expect(button(page, 'Reset pace for split 1')).toHaveCount(0)
+  await expect(page.getByRole('row').last()).toContainText('02:48:46')
+})
+
 test('compares two independent negative splits and applies only the chosen variation', async ({
   page,
 }) => {
@@ -187,6 +233,7 @@ test('compares two independent negative splits and applies only the chosen varia
 test('links the GPX profile and map offline and can return to distance planning', async ({
   page,
 }) => {
+  test.skip(!gpxEnabled, 'GPX is temporarily disabled')
   const external: string[] = []
   const origin = new URL(page.url()).origin
   await page.route('**/*', (req) => {
@@ -313,6 +360,7 @@ test('changes target, compares strategies, and balances edited splits', async ({
 test('rejects invalid files, imports tracks, restores drafts and manages saved copies', async ({
   page,
 }) => {
+  test.skip(!gpxEnabled, 'GPX is temporarily disabled')
   await button(page, 'Import GPX').click()
   const file = page.getByLabel('GPX file', { exact: true })
   await file.setInputFiles(route('<gpx/>'))
@@ -342,6 +390,7 @@ test('rejects invalid files, imports tracks, restores drafts and manages saved c
 })
 
 test('imports a flat route and switches distance units', async ({ page }) => {
+  test.skip(!gpxEnabled, 'GPX is temporarily disabled')
   await button(page, 'Import GPX').click()
   await page
     .getByLabel('GPX file', { exact: true })
@@ -402,13 +451,10 @@ test('keeps planning usable when the browser blocks storage', async ({ page }) =
   await expect(page.getByRole('row').last()).toContainText('04:00:00')
 })
 test('allows sub-kilometer splits on short courses', async ({ page }) => {
-  await button(page, 'Import GPX').click()
-  await page
-    .getByLabel('GPX file', { exact: true })
-    .setInputFiles(
-      route('<gpx><rte><rtept lat="0" lon="0"/><rtept lat="0" lon="0.004"/></rte></gpx>'),
-    )
-  await button(page, 'Import route').click()
+  await preset(page, 'Custom').click()
+  const distance = page.getByLabel('Distance (km)', { exact: true })
+  await distance.fill('0.45')
+  await distance.press('Enter')
   await expect(button(page, '0.05 km')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: /^Edit split 1,/ })).toBeVisible()
 })
@@ -530,9 +576,16 @@ test('reads older saved plans and drafts that predate adjustable progression', a
     })
   })
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Previous GPX' })).toBeVisible()
-  await expect(button(page, 'Expand map')).toBeVisible()
-  await expect(page.getByRole('slider', { name: 'Pace variation' })).toHaveValue('4')
+  if (gpxEnabled) {
+    await expect(page.getByRole('heading', { name: 'Previous GPX' })).toBeVisible()
+    await expect(button(page, 'Expand map')).toBeVisible()
+    await expect(page.getByRole('slider', { name: 'Pace variation' })).toHaveValue('4')
+  } else {
+    await expect(preset(page, '10 km')).toBeVisible()
+    await expect(button(page, 'Expand map')).toHaveCount(0)
+    await preset(page, '5 km').click()
+    await expect.poll(() => storedDraft(page)).toMatchObject({ name: 'Previous GPX' })
+  }
   await button(page, 'My plans').click()
   await page.getByText('Old race', { exact: true }).click()
   await button(page, 'Replace draft').click()
@@ -576,4 +629,64 @@ test('keeps phone navigation in reach across a long plan', async ({ page, isMobi
   await expect(button(page, 'Save plan')).toBeInViewport()
   await page.getByRole('link', { name: 'Plan', exact: true }).tap()
   await expect(page.getByLabel('Target time')).toBeInViewport()
+})
+
+test('picks treadmill speeds and recalls favorite paces independently of a plan', async ({
+  page,
+  isMobile,
+}) => {
+  await preset(page, 'Marathon').click()
+  await button(page, 'Treadmill').click()
+  const wheel = page.getByRole('slider', { name: 'Pace' })
+  await expect(wheel).toHaveAttribute('aria-valuetext', '5:00 min/km, 12.00 km/h')
+  const faster = button(page, 'Faster')
+  await wheel.press('Tab')
+  await expect(faster).toBeFocused()
+  await faster.click()
+  await expect(wheel).toHaveAttribute('aria-valuetext', '4:59 min/km, 12.04 km/h')
+  await button(page, '0:15').click()
+  await wheel.press('ArrowDown')
+  await expect(wheel).toHaveAttribute('aria-valuetext', '5:14 min/km, 11.46 km/h')
+  await expect(page.getByText(/Nearest/)).toHaveCount(0)
+  const star = button(page, 'Favorite pace')
+  await star.click()
+  const neighbor = wheel.getByText('4:44', { exact: true })
+  if (isMobile) await neighbor.tap()
+  else await neighbor.click()
+  await expect(wheel).toHaveAttribute('aria-valuenow', '284')
+  await button(page, 'Planner').click()
+  await expect(page.getByRole('heading', { name: 'Marathon plan' })).toBeVisible()
+  await button(page, 'Treadmill').click()
+  await expect(wheel).toBeVisible()
+  await page.reload()
+  const favorite = button(page, '5:14 /km 11.46 km/h')
+  await expect(favorite).toHaveText('5:14 11.46')
+  const removeFavorite = button(page, 'Remove 5:14 from favorites')
+  await removeFavorite.focus()
+  await page.keyboard.press('Tab')
+  await expect(favorite).toBeFocused()
+  await favorite.click()
+  await expect(wheel).toHaveAttribute('aria-valuenow', '314')
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await button(page, '1:00').click()
+  const jump = button(page, 'Faster by 0:30')
+  await jump.click()
+  await expect(wheel).toHaveAttribute('aria-valuenow', '284')
+  const slowerJump = button(page, 'Slower by 0:30')
+  await slowerJump.click()
+  await expect(wheel).toHaveAttribute('aria-valuenow', '314')
+  await jump.click()
+  await removeFavorite.click()
+  await expect(favorite).toHaveCount(0)
+  await expect(wheel).toHaveAttribute('aria-valuenow', '284')
+  await button(page, '0:01').click()
+  await wheel.evaluate((el) => el.scrollBy(0, el.firstElementChild!.clientHeight))
+  await expect(wheel).toHaveAttribute('aria-valuenow', '285')
+  await wheel.press('Home')
+  await expect(faster).toBeDisabled()
+  await expect(jump).toBeDisabled()
+  await wheel.press('End')
+  await expect(button(page, 'Slower')).toBeDisabled()
+  await expect(slowerJump).toBeDisabled()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
