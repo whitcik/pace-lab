@@ -11,7 +11,7 @@
 }
 .wrap.treadmill {
   max-width: 580px;
-  padding-bottom: 8px;
+  padding-bottom: 5px;
   font-variant-numeric: tabular-nums;
 }
 .pace-favorites {
@@ -19,10 +19,10 @@
   align-items: center;
   gap: 6px;
   overflow-x: auto;
-  padding: 6px 5px;
+  padding: 4px 5px;
   margin: 0 -5px;
   flex: none;
-  min-height: 60px;
+  min-height: 40px;
   scrollbar-width: thin;
   color: var(--text);
   font-size: 13px;
@@ -63,7 +63,7 @@
   font-size: 15px;
 }
 .converter {
-  padding: 9px;
+  padding: 6px 8px;
 }
 .speed-row {
   display: grid;
@@ -73,10 +73,10 @@
 }
 .speed-labels {
   position: relative;
-  min-height: 42px;
+  min-height: 36px;
   font-weight: 600;
   color: var(--text);
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 .speed-labels .icon-button {
   position: absolute;
@@ -144,7 +144,7 @@
   display: grid;
   grid-template-columns: 1fr 0.9fr 46px 0.9fr 1fr;
   gap: 5px;
-  margin: 9px 0;
+  margin: 5px 0;
 }
 .pace-actions .button {
   min-height: 46px;
@@ -192,7 +192,7 @@
 }
 @media (min-width: 600px) {
   .converter {
-    padding: 14px;
+    padding: 8px 12px;
   }
   .pace-actions .button {
     font-size: 16px;

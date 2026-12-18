@@ -72,7 +72,8 @@ export function Treadmill() {
     // Fit an odd number of full rows so the selected one stays in the middle.
     function fitRows() {
       const height = picker.clientHeight
-      const count = Math.max(3, 2 * Math.floor((height - 36) / 72) + 1)
+      const minRowHeight = 31
+      const count = Math.max(3, 2 * Math.floor((height / minRowHeight - 1) / 2) + 1)
       const row = Math.floor(height / count)
       const index = Math.round(list.scrollTop / list.firstElementChild!.clientHeight)
       picker.style.setProperty('--row', row + 'px')

@@ -698,6 +698,11 @@ test('swaps treadmill columns and adjusts speed in km/h', async ({ page }) => {
   await page.keyboard.press('Tab')
   const speed = page.getByRole('slider', { name: 'Speed' })
   await expect(speed).toBeFocused()
+  const visibleRows = await speed.evaluate(
+    (list) => list.clientHeight / list.firstElementChild!.clientHeight,
+  )
+  expect(visibleRows).toBeGreaterThanOrEqual(17)
+  expect(visibleRows % 2).toBe(1)
   await expect(page.locator('.speed-labels span')).toHaveText(['Speed (km/h)', 'Pace (min/km)'])
   await button(page, 'Faster').click()
   await expect(speed).toHaveAttribute('aria-valuetext', '12.10 km/h, 4:58 min/km')
