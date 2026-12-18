@@ -1,4 +1,4 @@
-import { paceText, treadmillSpeed } from './format'
+import { paceText } from './format'
 
 export const paceScale = {
   name: 'Pace',
@@ -14,17 +14,17 @@ export const paceScale = {
   interval: paceText,
 }
 
-// Integer hundredths keep speed steps exact. Faster rows are always above slower ones.
+// Integer tenths keep speed steps exact. Faster rows are always above slower ones.
 export const speedScale = {
   name: 'Speed',
   label: 'Speed (km/h)',
-  steps: [10, 20, 50, 100, 200, 500],
-  jump: 100,
-  min: 300,
-  max: 3000,
+  steps: [1, 2, 5, 10, 20, 50],
+  jump: 10,
+  min: 30,
+  max: 300,
   direction: -1,
-  fromPace: (seconds: number) => Math.round(Number(treadmillSpeed(seconds)) * 100),
-  toPace: (speed: number) => 360000 / speed,
-  display: (speed: number) => speed / 100,
-  interval: (speed: number) => (speed / 100).toFixed(1),
+  fromPace: (seconds: number) => Math.round(36000 / seconds),
+  toPace: (speed: number) => 36000 / speed,
+  display: (speed: number) => speed / 10,
+  interval: (speed: number) => (speed / 10).toFixed(1),
 }

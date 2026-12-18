@@ -32,13 +32,13 @@ export function Treadmill() {
   const first = -Math.floor(Math.abs(origin - (bySpeed ? mode.max : mode.min)) / step)
   const last = Math.floor(Math.abs(origin - (bySpeed ? mode.min : mode.max)) / step)
   const current = origin + index * delta
-  // Keep the original conversion at the center even when the displayed unit is rounded.
-  const pace = index === 0 ? anchor : mode.toPace(current)
+  // Only pace mode retains the fractional seconds of a selected speed.
+  const pace = !bySpeed && index === 0 ? anchor : mode.toPace(current)
   const jump = mode.jump * mode.direction
   const jumpText = mode.interval(mode.jump)
   const jumpLabel = jumpText + (bySpeed ? ' km/h' : '')
   const paceLabel = paceText(pace) + ' min/km'
-  const speedLabel = treadmillSpeed(pace) + ' km/h'
+  const speedLabel = (bySpeed ? mode.interval(current) : treadmillSpeed(pace)) + ' km/h'
   const starred = favorites.includes(pace)
 
   function toggleFavorite(value: number) {
@@ -96,10 +96,11 @@ export function Treadmill() {
     () =>
       Array.from({ length: last - first + 1 }, (_, offset) => {
         const row = first + offset
-        const value = row === 0 ? anchor : mode.toPace(origin + row * delta)
+        const tick = origin + row * delta
+        const value = !bySpeed && row === 0 ? anchor : mode.toPace(tick)
         return (
           <div key={row} className="speed-row" data-index={row}>
-            <span>{bySpeed ? treadmillSpeed(value) : paceText(value)}</span>
+            <span>{bySpeed ? mode.interval(tick) : paceText(value)}</span>
             <span>{bySpeed ? paceText(value) : treadmillSpeed(value)}</span>
           </div>
         )
@@ -189,7 +190,7 @@ export function Treadmill() {
             {rows}
           </div>
           <div className="speed-row pace-selection" aria-hidden="true">
-            <span>{bySpeed ? treadmillSpeed(pace) : paceText(pace)}</span>
+            <span>{bySpeed ? mode.interval(current) : paceText(pace)}</span>
             <span>{bySpeed ? paceText(pace) : treadmillSpeed(pace)}</span>
           </div>
         </div>
