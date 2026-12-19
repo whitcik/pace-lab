@@ -1,7 +1,7 @@
 import { Printer } from 'lucide-react'
 import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
-import { clock, distanceText, paceText } from '../../domain/format'
+import { durationText, clock, distanceText, paceText } from '../../domain/format'
 import { unitLength, type Plan } from '../../domain/model'
 import type { Split } from '../../domain/pacing'
 
@@ -43,7 +43,7 @@ export function PaceBand({
                   <tr key={s.number}>
                     <th>{distanceText(s.end / unitLength(plan.unit))}</th>
                     <td>{paceText(s.pace)}</td>
-                    <td>{clock(s.seconds, s.seconds >= 3600)}</td>
+                    <td>{durationText(s.seconds)}</td>
                     <td>{clock(s.elapsed)}</td>
                   </tr>
                 ))}

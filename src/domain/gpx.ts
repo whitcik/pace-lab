@@ -1,5 +1,5 @@
 import { distanceKm, makeCourse, pointAt } from './course'
-import type { Point } from './model'
+import { defaultInterval, defaultSplitPercent, type Plan, type Unit, type Point } from './model'
 
 export const maxFileSize = 10 * 1024 * 1024
 
@@ -82,4 +82,18 @@ export function parseGpx(xml: string, fileName: string) {
   if (km < 0.1 || km > 500) throw new Error('Choose a course between 100 m and 500 km long.')
   if (!hasElevation) for (const p of points) p.elevation = 0
   return { name, course: makeCourse(points, hasElevation) }
+}
+
+export function newGpxPlan(xml: string, fileName: string, unit: Unit): Plan {
+  const { name, course } = parseGpx(xml, fileName)
+  return {
+    name,
+    course,
+    unit,
+    interval: defaultInterval(course, unit),
+    overrides: {},
+    target: Math.round(course.distance * 330),
+    strategy: course.hasElevation ? 'terrain' : 'even',
+    splitPercent: defaultSplitPercent,
+  }
 }

@@ -45,12 +45,23 @@ export interface SavedPlan extends Plan {
   savedAt: number
 }
 
+export type PacingEdit = Partial<Pick<Plan, 'target' | 'strategy' | 'splitPercent' | 'overrides'>>
+export type EditPacing = (patch: PacingEdit) => string | undefined
+
+export function hasOverrides(plan: Plan) {
+  return Object.keys(plan.overrides).length > 0
+}
+
+export function displayDistance({ course, unit }: Pick<Plan, 'course' | 'unit'>) {
+  return course.distance / unitLength(unit)
+}
+
 export const unitLength = (unit: Unit) => (unit === 'mi' ? 1.609344 : 1)
 export const defaultSplitPercent = 4
 export const maxSplitPercent = 20
 
 export function splitIntervals(plan: Pick<Plan, 'unit' | 'course'>) {
-  const length = plan.course.distance / unitLength(plan.unit)
+  const length = displayDistance(plan)
   if (length <= 1) return [0.05, 0.1, 1]
   if (length <= 5) return [0.25, 0.5, 1]
   if (plan.unit === 'km') {

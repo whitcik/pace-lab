@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from 'vitest'
-import { parseGpx } from './gpx'
+import { newGpxPlan, parseGpx } from './gpx'
 import { gradeAt, pointAt } from './course'
 const route = '<gpx><rte><rtept lat="0" lon="0"/><rtept lat="0" lon="0.01"/></rte></gpx>'
 it('reads routes without elevation', () => {
@@ -38,4 +38,16 @@ it('keeps the short path across the date line', () => {
   )
   expect(course.distance).toBeCloseTo(2.224)
   expect(pointAt(course.points, course.distance / 2).lng).toBeCloseTo(180)
+})
+
+it('initializes a flat imported plan with mile splits and a kilometer-based target', () => {
+  const plan = newGpxPlan(route, 'City.gpx', 'mi')
+  expect(plan).toMatchObject({
+    name: 'City',
+    unit: 'mi',
+    interval: 0.05,
+    strategy: 'even',
+    overrides: {},
+    target: Math.round(plan.course.distance * 330),
+  })
 })

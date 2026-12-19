@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest'
-import { distances, newDistancePlan, parseDistance, resizePlan } from './distance'
+import {
+  changeSplitLength,
+  distances,
+  newDistancePlan,
+  parseDistance,
+  resizePlan,
+} from './distance'
 import { availableStrategies } from './model'
 import { calculateSplits, targetError } from './pacing'
 
@@ -37,4 +43,13 @@ it('adapts splits and targets without carrying over old locks or changing a chos
   const long = resizePlan({ ...plan, target: 10000 }, 500)
   expect(long.target).toBe(359999)
   expect(targetError(long)).toBeUndefined()
+})
+
+it('changes units without changing the target or reusing incompatible intervals and locks', () => {
+  const plan = { ...newDistancePlan(), interval: 2, overrides: { 1: 310 } }
+  const miles = changeSplitLength(plan, plan.interval, 'mi')
+  expect(miles).toMatchObject({ target: plan.target, interval: 1, unit: 'mi', overrides: {} })
+  expect(calculateSplits(miles).at(-1)?.elapsed).toBe(plan.target)
+  expect(changeSplitLength(miles, 5, 'km').interval).toBe(5)
+  expect(plan.overrides).toEqual({ 1: 310 })
 })

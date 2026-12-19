@@ -122,6 +122,16 @@ export function halfTimes(splits: Split[]) {
   return { first, second: finish.elapsed - first }
 }
 
-export function paceAt(splits: Split[], km: number) {
-  return (splits.find((s) => s.end >= km) ?? splits.at(-1)!).pace
+export function splitAt(splits: Split[], km: number) {
+  return splits.find((s) => s.end >= km) ?? splits.at(-1)!
+}
+
+export function pacingError(plan: Plan) {
+  const issue = targetError(plan)
+  if (issue) return issue
+  try {
+    calculateSplits(plan)
+  } catch (error) {
+    return error instanceof Error ? error.message : 'Check your split times.'
+  }
 }

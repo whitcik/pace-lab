@@ -1,189 +1,96 @@
+import { usePage, type Page } from './app/navigation'
+import { PlannerDialogs } from './app/PlannerDialogs'
+import { SiteHeader } from './app/SiteHeader'
+import { usePlanner } from './app/usePlanner'
 import { gpxEnabled } from './features'
-import { useEffect, useMemo, useState } from 'react'
-import { Check } from 'lucide-react'
-import { Treadmill } from './features/planner/Treadmill'
-import { SiteHeader, PlanTitle } from './features/planner/PlannerHeader'
-import { Button } from './components/Button'
-import { Dialog } from './components/Dialog'
-import { defaultInterval, splitIntervals, type Plan, type Unit } from './domain/model'
-import { newDistancePlan, resizePlan } from './domain/distance'
-import { calculateSplits, targetError } from './domain/pacing'
-import { DistancePicker } from './features/planner/DistancePicker'
 import { CoursePanel } from './features/course/CoursePanel'
+import { DistancePicker } from './features/planner/DistancePicker'
+import { PlannerToolbar, PlanTitle } from './features/planner/PlannerHeader'
 import { RaceControls } from './features/planner/RaceControls'
-import { NameDialog, ImportDialog, Library } from './features/plans/PlanDialogs'
-import { usePlans } from './features/plans/usePlans'
+import { usePlans, type Plans } from './features/plans/usePlans'
 import { Splits } from './features/splits/Splits'
-import { PaceBand } from './features/splits/PaceBand'
-
-type Modal = 'save' | 'rename' | 'library' | 'import' | 'band' | 'settings'
-interface Confirmation {
-  title: string
-  description: string
-  accept: string
-  action: () => void
-}
+import { Treadmill } from './features/treadmill/Treadmill'
 
 export default function App() {
-  const [treadmill, setTreadmill] = useState(location.hash === '#treadmill')
-  useEffect(() => {
-    function navigate() {
-      setTreadmill(location.hash === '#treadmill')
-    }
-    window.addEventListener('hashchange', navigate)
-    return () => window.removeEventListener('hashchange', navigate)
-  }, [])
-  const { workspace, ready, saved, issue, update, open, save, remove, setOnline } = usePlans()
-  const { plan, id, dirty, online } = workspace
-  const { course, unit } = plan
-  const [modal, setModal] = useState<Modal>()
-  const [confirmation, setConfirmation] = useState<Confirmation>()
-  const [comparing, setComparing] = useState(false)
-  const [cursor, setCursor] = useState<number | null>(null)
-  const [notice, setNotice] = useState('')
-  const [revision, setRevision] = useState(0)
-  const splits = useMemo(() => calculateSplits(plan), [plan])
-  useEffect(() => {
-    if (!notice) return
-    const handle = setTimeout(() => setNotice(''), 3000)
-    return () => clearTimeout(handle)
-  }, [notice])
+  const page = usePage()
+  const plans = usePlans()
 
-  function close() {
-    setModal(undefined)
-    setConfirmation(undefined)
-  }
-  function show(next: Modal) {
-    setModal(next)
-    setCursor(null)
-  }
-  function load(next: Plan, nextId?: string, map = online) {
-    function action() {
-      if (treadmill) location.hash = 'planner'
-      setComparing(false)
-      open(next, nextId, map)
-      setCursor(null)
-      setRevision((n) => n + 1)
-      close()
-    }
-    if (dirty)
-      setConfirmation({
-        title: 'Replace current draft?',
-        description:
-          'Your current unsaved changes will be lost. Saved plans will stay in My plans.',
-        accept: 'Replace draft',
-        action,
-      })
-    else action()
-  }
-  function change(patch: Partial<Plan>) {
-    const next = { ...plan, ...patch }
-    const issue = targetError(next)
-    if (issue) return issue
-    try {
-      calculateSplits(next)
-    } catch (e) {
-      return e instanceof Error ? e.message : 'Check your split times.'
-    }
-    update(next)
-  }
-  function changeSplits(next: Plan, description: string) {
-    function action() {
-      update(next)
-      setCursor(null)
-      close()
-    }
-    if (Object.keys(plan.overrides).length)
-      setConfirmation({
-        title: 'Reset custom paces?',
-        description,
-        accept: 'Reset and continue',
-        action,
-      })
-    else action()
-  }
-  function changeInterval(interval: number, unit: Unit) {
-    if (interval === plan.interval && unit === plan.unit) return
-    const choices = splitIntervals({ course, unit })
-    const nextInterval = choices.includes(interval) ? interval : defaultInterval(course, unit)
-    changeSplits(
-      { ...plan, interval: nextInterval, unit, overrides: {} },
-      'Changing the split length or unit clears manual paces. Your finish time stays the same.',
-    )
-  }
-  function changeDistance(km: number) {
-    if (km === course.distance) return
-    changeSplits(
-      resizePlan(plan, km),
-      'Changing distance clears manual paces and adjusts the target time to keep your average pace.',
-    )
-  }
-  function newPlan() {
-    load(newDistancePlan(unit))
-  }
-
-  if (!ready)
+  if (!plans)
     return (
       <div className="loading" role="status">
         Opening PaceLab…
       </div>
     )
+  return <Workspace page={page} plans={plans} />
+}
+
+function Workspace({ page, plans }: { page: Page; plans: Plans }) {
+  const planner = usePlanner(plans, page)
+  const { show, view, splits, edit, setComparing } = planner
+  const { plan, id, dirty, online } = plans.workspace
+  const { course, unit } = plan
+
+  function closeComparison() {
+    setComparing(false)
+    document.getElementById('compare-trigger')?.focus()
+  }
+
   return (
     <>
       <div className="app-shell">
-        <a className="skip" href={treadmill ? '#treadmill' : '#planner'}>
-          Skip to {treadmill ? 'treadmill' : 'planner'}
+        <a className="skip" href={'#' + page}>
+          Skip to {page}
         </a>
-        <SiteHeader
-          treadmill={treadmill}
-          show={show}
-          hasRoute={course.source === 'gpx'}
-          onNew={newPlan}
-        />
-        {treadmill ? (
+        <SiteHeader page={page} onLibrary={() => show('library')}>
+          {page === 'planner' && (
+            <PlannerToolbar
+              show={show}
+              hasRoute={course.source === 'gpx'}
+              onNew={planner.newPlan}
+            />
+          )}
+        </SiteHeader>
+        {page === 'treadmill' ? (
           <Treadmill />
         ) : (
           <main className="wrap" id="planner">
-            {issue && (
+            {plans.issue && (
               <p role="alert" className="error">
-                {issue}
+                {plans.issue}
               </p>
             )}
             <PlanTitle plan={plan} show={show} changed={Boolean(id && dirty)} />
-            <div className="dashboard" key={revision}>
+            <div className="dashboard" key={view.revision}>
               {course.source === 'distance' && (
-                <DistancePicker km={course.distance} unit={unit} onDistance={changeDistance} />
+                <DistancePicker
+                  km={course.distance}
+                  unit={unit}
+                  onDistance={planner.changeDistance}
+                />
               )}
               <RaceControls
                 key={course.distance + unit}
                 plan={plan}
-                onTarget={(seconds) =>
-                  seconds !== plan.target ? change({ target: seconds }) : undefined
-                }
-                onStrategy={(strategy) => change({ strategy })}
-                onPercent={(splitPercent) => change({ splitPercent })}
-                comparing={comparing}
-                onCompare={() => setComparing(!comparing)}
+                onEdit={edit}
+                comparing={view.comparing}
+                onCompare={() => setComparing(!view.comparing)}
               />
               <CoursePanel
-                comparing={comparing}
-                onCloseCompare={() => {
-                  setComparing(false)
-                  document.getElementById('compare-trigger')?.focus()
-                }}
-                onApply={change}
                 plan={plan}
                 splits={splits}
                 online={online}
-                highlighted={cursor}
+                highlighted={view.highlighted}
+                comparison={
+                  view.comparing ? { onClose: closeComparison, onApply: edit } : undefined
+                }
               />
             </div>
             <Splits
               plan={plan}
               splits={splits}
-              onInterval={(n) => changeInterval(n, unit)}
-              onOverrides={(overrides) => change({ overrides })}
-              onCursor={setCursor}
+              onInterval={(n) => planner.changeInterval(n, unit)}
+              onOverrides={(overrides) => edit({ overrides })}
+              onCursor={planner.highlight}
             />
             {gpxEnabled && (
               <footer>
@@ -195,97 +102,7 @@ export default function App() {
           </main>
         )}
       </div>
-      {notice && (
-        <div className="toast" role="status">
-          <Check />
-          {notice}
-        </div>
-      )}
-      {confirmation ? (
-        <Dialog title={confirmation.title} onClose={() => setConfirmation(undefined)}>
-          <p>{confirmation.description}</p>
-          <div className="actions">
-            <Button onClick={() => setConfirmation(undefined)}>Cancel</Button>
-            <Button variant="primary" onClick={confirmation.action}>
-              {confirmation.accept}
-            </Button>
-          </div>
-        </Dialog>
-      ) : (
-        <>
-          {(modal === 'save' || modal === 'rename') && (
-            <NameDialog
-              name={plan.name}
-              mode={modal === 'rename' ? 'rename' : id ? 'update' : 'save'}
-              onClose={close}
-              onSave={async (name, copy) => {
-                if (modal === 'rename') update({ ...plan, name })
-                else {
-                  await save(name, copy)
-                  setNotice('Plan saved to My plans')
-                }
-                close()
-              }}
-            />
-          )}
-          {modal === 'library' && (
-            <Library
-              plans={saved}
-              onOpen={load}
-              onNew={newPlan}
-              onClose={close}
-              onDelete={remove}
-            />
-          )}
-          {gpxEnabled && modal === 'import' && (
-            <ImportDialog
-              unit={unit}
-              online={online}
-              onImport={(plan, map) => load(plan, undefined, map)}
-              onClose={close}
-            />
-          )}
-          {modal === 'band' && <PaceBand plan={plan} splits={splits} onClose={close} />}
-          {modal === 'settings' && (
-            <Dialog title="Settings" onClose={close}>
-              <h3>Distance and pace</h3>
-              <div className="view-options unit-settings">
-                {(['km', 'mi'] as const).map((u) => (
-                  <button
-                    key={u}
-                    aria-pressed={unit === u}
-                    onClick={() => changeInterval(plan.interval, u)}
-                  >
-                    {u === 'km' ? 'Kilometers' : 'Miles'}
-                  </button>
-                ))}
-              </div>
-              <p className="note">
-                {gpxEnabled && 'Elevation is shown in meters. '}Changing units resets custom split
-                paces.
-              </p>
-              {gpxEnabled && (
-                <>
-                  <label className="checkbox">
-                    <input
-                      type="checkbox"
-                      checked={online}
-                      onChange={(e) => setOnline(e.target.checked)}
-                    />
-                    Online street map for imported routes
-                  </label>
-                  <p className="note">OpenStreetMap receives requests for the visible map area.</p>
-                </>
-              )}
-              <div className="actions">
-                <Button variant="primary" onClick={close}>
-                  Done
-                </Button>
-              </div>
-            </Dialog>
-          )}
-        </>
-      )}
+      <PlannerDialogs plans={plans} planner={planner} />
     </>
   )
 }

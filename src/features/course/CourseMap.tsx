@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { Expand, LocateFixed, Minus, Plus, Shrink } from 'lucide-react'
 import { Dialog } from '../../components/Dialog'
@@ -11,12 +11,32 @@ interface Props {
   unit: Unit
   cursor: number | null
   online: boolean
-  expanded?: boolean
-  onShrink?: () => void
 }
 
-export function CourseMap({ course, unit, cursor, online, expanded, onShrink }: Props) {
-  const [big, setBig] = useState(false)
+export function CourseMap(props: Props) {
+  const [expanded, setExpanded] = useState(false)
+  const close = () => setExpanded(false)
+  return (
+    <>
+      <MapFrame {...props}>
+        <button aria-label="Expand map" title="Expand map" onClick={() => setExpanded(true)}>
+          <Expand />
+        </button>
+      </MapFrame>
+      {expanded && (
+        <Dialog title="Course map" size="map" onClose={close}>
+          <MapFrame {...props}>
+            <button aria-label="Close expanded map" title="Close" onClick={close}>
+              <Shrink />
+            </button>
+          </MapFrame>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+function MapFrame({ course, unit, cursor, online, children }: Props & { children: ReactNode }) {
   const [moved, setMoved] = useState(false)
   const [offline, setOffline] = useState(false)
   const container = useRef<HTMLDivElement>(null)
@@ -95,13 +115,7 @@ export function CourseMap({ course, unit, cursor, online, expanded, onShrink }: 
         aria-label="Course map. Use the arrow keys to pan and plus or minus to zoom."
       />
       <div className="map-actions">
-        <button
-          aria-label={expanded ? 'Close expanded map' : 'Expand map'}
-          title={expanded ? 'Close' : 'Expand map'}
-          onClick={() => (expanded ? onShrink?.() : setBig(true))}
-        >
-          {expanded ? <Shrink /> : <Expand />}
-        </button>
+        {children}
         {moved && (
           <button
             aria-label="Fit course"
@@ -124,18 +138,6 @@ export function CourseMap({ course, unit, cursor, online, expanded, onShrink }: 
         <small className="map-message">
           {offline && online ? 'Street tiles unavailable' : 'Offline route view'}
         </small>
-      )}
-      {big && (
-        <Dialog title="Course map" size="map" onClose={() => setBig(false)}>
-          <CourseMap
-            course={course}
-            unit={unit}
-            cursor={cursor}
-            online={online}
-            expanded
-            onShrink={() => setBig(false)}
-          />
-        </Dialog>
       )}
     </div>
   )

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
-import { Button } from './Button'
+import { IconButton } from './Button'
 
 interface Props {
   title: string
@@ -29,9 +29,9 @@ export function Dialog({ title, onClose, children, size }: Props) {
       <div className="dialog-content">
         <div className="dialog-heading">
           <h2 id={id}>{title}</h2>
-          <Button variant="quiet" iconOnly aria-label="Close dialog" onClick={onClose}>
+          <IconButton variant="quiet" aria-label="Close dialog" onClick={onClose}>
             <X />
-          </Button>
+          </IconButton>
         </div>
         {children}
       </div>

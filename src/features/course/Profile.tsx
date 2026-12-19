@@ -2,9 +2,10 @@ import { useId, useMemo, useState } from 'react'
 import { Activity, Mountain, TrendingUp } from 'lucide-react'
 import { gradeAt, pointAt } from '../../domain/course'
 import { paceText, signed } from '../../domain/format'
-import { unitLength, type Course, type Unit } from '../../domain/model'
-import { paceAt, type Split } from '../../domain/pacing'
-import { chartScale, distanceLabels } from './chartScale'
+import { displayDistance, type Course, type Unit } from '../../domain/model'
+import { splitAt, type Split } from '../../domain/pacing'
+import { chartScale } from './chartScale'
+import { CourseChart } from './CourseChart'
 
 const views = { Elevation: Mountain, Grade: TrendingUp, Pace: Activity }
 type View = keyof typeof views
@@ -53,15 +54,15 @@ export function Profile({ course, unit, splits, cursor, onCursor }: Props) {
     () => series(view, course, splits),
     [view, course, splits],
   )
-  const distance = course.distance / unitLength(unit)
-  const labels = distanceLabels(distance)
+  const distance = displayDistance({ course, unit })
   function format(v: number, axis = false) {
     if (view === 'Pace') return paceText(v) + (axis ? '' : ' /' + unit)
     if (view === 'Grade') return signed(v, 1) + '%'
     return Math.round(v) + ' m'
   }
   const position = Math.min(1, (cursor ?? 0) / course.distance)
-  const current = view === 'Pace' ? paceAt(splits, cursor ?? 0) : values[Math.round(position * 600)]
+  const current =
+    view === 'Pace' ? splitAt(splits, cursor ?? 0).pace : values[Math.round(position * 600)]
   return (
     <section className="profile" aria-label="Course profile">
       <div className="profile-heading">
@@ -98,20 +99,13 @@ export function Profile({ course, unit, splits, cursor, onCursor }: Props) {
           </div>
         )}
       </div>
-      <div className="graph">
-        {ticks.map((v) => (
-          <div key={v} className="y-tick" style={{ top: y(v) + '%' }}>
-            <span>{format(v, true)}</span>
-          </div>
-        ))}
-        {labels.map((v) => (
-          <div key={v} className="x-tick" style={{ left: (v / distance) * 100 + '%' }}>
-            <span>
-              {+v.toFixed(3)}
-              {v === 0 ? ' ' + unit : ''}
-            </span>
-          </div>
-        ))}
+      <CourseChart
+        unit={unit}
+        ticks={ticks}
+        y={y}
+        distance={distance}
+        formatTick={(value) => format(value, true)}
+      >
         <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id={id} x2="0" y2="1">
@@ -159,7 +153,7 @@ export function Profile({ course, unit, splits, cursor, onCursor }: Props) {
             </span>
           </div>
         )}
-      </div>
+      </CourseChart>
     </section>
   )
 }

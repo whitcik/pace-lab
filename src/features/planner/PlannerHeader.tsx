@@ -1,9 +1,6 @@
 import { gpxEnabled } from '../../features'
 import {
   Bookmark,
-  Gauge,
-  FolderOpen,
-  Map,
   ListOrdered,
   Timer,
   Mountain,
@@ -16,93 +13,60 @@ import {
   TrendingUp,
   Upload,
 } from 'lucide-react'
-import { Button } from '../../components/Button'
-import { unitLength, type Plan } from '../../domain/model'
+import { Button, IconButton } from '../../components/Button'
+import { displayDistance, type Plan } from '../../domain/model'
 
-interface Props {
-  plan: Plan
-  changed: boolean
-  show: (dialog: 'library' | 'import' | 'settings' | 'rename' | 'band' | 'save') => void
+interface ToolbarProps {
+  hasRoute: boolean
+  onNew: () => void
+  show: (dialog: 'import' | 'settings') => void
 }
 
-export function SiteHeader({
-  show,
-  hasRoute,
-  treadmill,
-  onNew,
-}: Pick<Props, 'show'> & { treadmill: boolean; hasRoute: boolean; onNew: () => void }) {
+export function PlannerToolbar({ hasRoute, onNew, show }: ToolbarProps) {
   return (
-    <header className="site-header">
-      <div className="wrap header-inner">
-        <a href="./" className="brand" aria-label="PaceLab home">
-          <img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" />
-          <span>PaceLab</span>
-        </a>
-        <nav aria-label="Main navigation">
-          <button
-            aria-current={!treadmill ? 'page' : undefined}
-            onClick={() => {
-              location.hash = 'planner'
-              window.scrollTo({ top: 0 })
-            }}
-          >
-            <Map /> Planner
-          </button>
-          <button
-            aria-current={treadmill ? 'page' : undefined}
-            onClick={() => {
-              location.hash = 'treadmill'
-              window.scrollTo({ top: 0 })
-            }}
-          >
-            <Gauge /> Treadmill
-          </button>
-          <button onClick={() => show('library')}>
-            <FolderOpen /> <span>My plans</span>
-          </button>
-        </nav>
-        {!treadmill && (
-          <div className="toolbar">
-            {gpxEnabled && (
-              <>
-                <div className="view-options plan-mode" role="group" aria-label="Course source">
-                  <button aria-pressed={!hasRoute} onClick={() => hasRoute && onNew()}>
-                    <Ruler /> No GPX
-                  </button>
-                  <button aria-pressed={hasRoute} onClick={() => show('import')}>
-                    <Upload /> Import GPX
-                  </button>
-                </div>
-                <span className="divider" />
-              </>
-            )}
-            <Button
-              variant="quiet"
-              iconOnly
-              aria-label="Settings"
-              title="Settings"
-              onClick={() => show('settings')}
-            >
-              <Settings2 />
-            </Button>
+    <div className="toolbar">
+      {gpxEnabled && (
+        <>
+          <div className="view-options plan-mode" role="group" aria-label="Course source">
+            <button aria-pressed={!hasRoute} onClick={() => hasRoute && onNew()}>
+              <Ruler /> No GPX
+            </button>
+            <button aria-pressed={hasRoute} onClick={() => show('import')}>
+              <Upload /> Import GPX
+            </button>
           </div>
-        )}
-      </div>
-    </header>
+          <span className="divider" />
+        </>
+      )}
+      <IconButton
+        variant="quiet"
+        aria-label="Settings"
+        title="Settings"
+        onClick={() => show('settings')}
+      >
+        <Settings2 />
+      </IconButton>
+    </div>
   )
 }
 
-export function PlanTitle({ plan, changed, show }: Props) {
+interface TitleProps {
+  plan: Plan
+  changed: boolean
+  show: (dialog: 'rename' | 'band' | 'save') => void
+}
+
+export function PlanTitle({ plan, changed, show }: TitleProps) {
   const { course, unit } = plan
-  const distance = course.distance / unitLength(unit)
+  const distance = displayDistance(plan)
   return (
     <div className="plan-title">
       <div className="plan-name">
         <div className="title-line">
           <h1>{plan.name}</h1>
-          <Button iconOnly variant="quiet" aria-label="Rename plan" onClick={() => show('rename')}>
+          <IconButton variant="quiet" aria-label="Rename plan" onClick={() => show('rename')}>
             <Pencil />
-          </Button>
+          </IconButton>
         </div>
         {course.source === 'gpx' && (
           <div className="stats">

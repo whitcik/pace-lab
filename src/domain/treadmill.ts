@@ -28,3 +28,44 @@ export const speedScale = {
   display: (speed: number) => speed / 10,
   interval: (speed: number) => (speed / 10).toFixed(1),
 }
+
+export function treadmillSpeed(secondsPerKm: number): string {
+  return (3600 / secondsPerKm).toFixed(2)
+}
+
+export interface Scale {
+  mode: typeof paceScale | typeof speedScale
+  anchor: number
+  step: number
+}
+
+export function wheelRange({ mode, anchor, step }: Scale) {
+  const bySpeed = mode === speedScale
+  const origin = mode.fromPace(anchor)
+  const delta = step * mode.direction
+  const first = -Math.floor(Math.abs(origin - (bySpeed ? mode.max : mode.min)) / step)
+  const last = Math.floor(Math.abs(origin - (bySpeed ? mode.min : mode.max)) / step)
+  const tickAt = (index: number) => origin + index * delta
+
+  function rowAt(index: number) {
+    const tick = tickAt(index)
+    // Only the center row in pace mode retains fractional seconds from a selected speed.
+    const pace = !bySpeed && index === 0 ? anchor : mode.toPace(tick)
+    const paceLabel = paceText(pace)
+    const speedLabel = bySpeed ? mode.interval(tick) : treadmillSpeed(pace)
+    return {
+      tick,
+      pace,
+      primary: bySpeed ? speedLabel : paceLabel,
+      secondary: bySpeed ? paceLabel : speedLabel,
+    }
+  }
+
+  return {
+    first,
+    last,
+    rowAt,
+    min: mode.display(tickAt(bySpeed ? last : first)),
+    max: mode.display(tickAt(bySpeed ? first : last)),
+  }
+}

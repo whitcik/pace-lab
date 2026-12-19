@@ -1,3 +1,6 @@
+import { unitLength, type Unit } from './model'
+import type { Split } from './pacing'
+
 const pad = (value: number) => String(value).padStart(2, '0')
 
 export function clock(seconds: number, hours = true): string {
@@ -33,6 +36,11 @@ export function signed(value: number, precision = 0): string {
   return value > 0 ? '+' + fixed : fixed
 }
 
-export function treadmillSpeed(secondsPerKm: number): string {
-  return (3600 / secondsPerKm).toFixed(2)
+export function durationText(seconds: number) {
+  return clock(seconds, seconds >= 3600)
+}
+
+export function segmentText({ start, end }: Split, unit: Unit) {
+  const length = unitLength(unit)
+  return distanceText(start / length) + '–' + distanceText(end / length) + ' ' + unit
 }

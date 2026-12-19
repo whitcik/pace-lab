@@ -1,40 +1,25 @@
 # Working on PaceLab
 
-Keep the planner client-side, in English, and deployable from a static subdirectory.
-GPX parsing, pacing, persistence and export run in the browser. Keep street tiles
-opt-in for imported routes. Never send route data to a service or commit a personal GPX.
+Read [README.md](README.md) for setup, architecture and deployment. The [planner guide](docs/planner.md) explains the user flow and pacing model. Use Node.js 24 and npm. Start with `npm ci` and `npm run dev`. Keep `package-lock.json` in sync.
 
-## Start here
+## Where to make changes
 
-- Read `README.md` for the user flow, units, model assumptions and deployment.
-- Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Keep `package-lock.json` in sync.
-- `src/App.tsx` coordinates the planner. Keep geometry, parsing, formatting and pacing
-  in `src/domain/` without React or Leaflet dependencies.
-- Keep feature code in `src/features/{course,planner,plans,splits}/`. Reuse controls
-  from `src/components/` and tokens from `src/styles/base.css`.
-- Design mobile-first. Start with the narrow phone layout and touch interactions,
-  then adapt the UI for wider screens.
-- For user-facing changes, check narrow and wide layouts, focus order and keyboard
-  operation. Preserve map attribution and update third-party notices when needed.
+- Compose screens in `src/App.tsx`. Keep navigation, cross-feature dialogs and plan transitions in `src/app/`.
+- Keep calculations, parsing and formatting in `src/domain/`, independent of React and Leaflet. Derive splits from the working plan.
+- Keep feature-specific components and helpers together in `src/features/<feature>/`. Reuse shared controls in `src/components/` and tokens in `src/styles/base.css`.
+- Design mobile-first in English. Keep the app client-side and deployable from a static subdirectory.
 
 ## Invariants
 
-- Store cumulative distance in kilometers, elevation in meters and times in seconds.
-  Convert at display boundaries. Override keys are one-based split numbers, and
-  values are seconds per selected distance unit.
-- Preserve the exact target including partial splits. Round cumulative boundaries
-  before deriving split durations. Keep the table, CSV and pace band consistent.
-- Respect GPX segment breaks. Never count the gap as distance or elevation change.
-- Saved plans and the working draft are separate. Handle schema changes explicitly
-  in `src/features/plans/usePlans.ts` so existing plans remain readable.
+- Store cumulative distance in kilometers, elevation in meters and time in seconds. Override keys are one-based split numbers. Values are seconds per selected distance unit.
+- Round cumulative boundaries before deriving split durations. Preserve the exact target through partial splits. The table, CSV and pace band must agree.
+- Keep saved snapshots separate from the working draft. Handle older schemas and draft keys in `src/features/plans/storage.ts`. Preserve paused GPX drafts when GPX is disabled.
+- Never count distance or elevation change across GPX segment breaks. Never send route data to a service or commit a personal GPX. Keep street tiles opt-in and preserve map attribution.
 
-## Verify
+## Verification
 
-1. Add domain regression tests next to the affected module or a browser scenario
-   in `tests/planner.spec.ts`. Use synthetic tracks.
-2. Run `npx prettier --check .` and `npm run check`.
-3. After UI, persistence or deployment changes, run `npx playwright install chromium`
-   once, then `npm run test:e2e` against the fresh build. Inspect print output when
-   changing the pace band.
-4. Summarize changes, checks and any remaining limitations. Keep documentation in
-   sync with the implemented behavior.
+1. Add a regression test beside the affected domain module or in the relevant `tests/*.spec.ts` file. Use synthetic tracks.
+2. Run `npx prettier --check .` and `npm run check`. The latter builds `dist/`.
+3. After UI, storage or deployment changes, install Chromium once with `npx playwright install chromium`, then run `npm run test:e2e` against the fresh build. Check narrow and wide layouts, touch, tab order and keyboard operation. Inspect print output for pace band changes.
+4. For GPX changes, test with `gpxEnabled` enabled in `src/features.ts`. Restore the original flag and rebuild before finishing.
+5. Update documentation and third-party notices when relevant. Summarize the changes, checks and remaining limitations.

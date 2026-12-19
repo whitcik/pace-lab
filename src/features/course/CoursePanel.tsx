@@ -1,34 +1,24 @@
 import { Activity, useState } from 'react'
 import type { Plan } from '../../domain/model'
-import { clock } from '../../domain/format'
+import { durationText, clock } from '../../domain/format'
 import { halfTimes, type Split } from '../../domain/pacing'
 import { CourseMap } from './CourseMap'
-import { Comparison } from '../planner/Comparison'
+import { Comparison, type ComparisonActions } from './Comparison'
 import { Profile } from './Profile'
 
 interface Props {
   plan: Plan
   splits: Split[]
-  comparing: boolean
-  onCloseCompare: () => void
-  onApply: (variant: Pick<Plan, 'strategy' | 'splitPercent' | 'overrides'>) => void
+  comparison?: ComparisonActions
   online: boolean
   highlighted: number | null
 }
 
-export function CoursePanel({
-  plan,
-  splits,
-  online,
-  comparing,
-  onCloseCompare,
-  onApply,
-  highlighted,
-}: Props) {
+export function CoursePanel({ plan, splits, online, comparison, highlighted }: Props) {
   // Keep high-frequency chart pointer updates local to the two linked views.
   const [position, setPosition] = useState<number | null>(null)
   const { course, unit } = plan
-  const cursor = highlighted ?? position ?? (comparing ? course.distance / 2 : null)
+  const cursor = highlighted ?? position ?? (comparison ? course.distance / 2 : null)
   const { first, second } = halfTimes(splits)
   const difference = Math.abs(first - second)
   return (
@@ -36,16 +26,15 @@ export function CoursePanel({
       {course.source === 'gpx' && (
         <CourseMap course={course} unit={unit} cursor={cursor} online={online} />
       )}
-      {comparing && (
+      {comparison && (
         <Comparison
           plan={plan}
           cursor={cursor ?? course.distance / 2}
           onCursor={setPosition}
-          onClose={onCloseCompare}
-          onApply={onApply}
+          {...comparison}
         />
       )}
-      <Activity mode={comparing ? 'hidden' : 'visible'}>
+      <Activity mode={comparison ? 'hidden' : 'visible'}>
         <Profile
           course={course}
           unit={unit}
@@ -66,7 +55,7 @@ export function CoursePanel({
             <div>
               <dt>Difference</dt>
               <dd>
-                {clock(difference, difference >= 3600)}
+                {durationText(difference)}
                 {difference > 0 && <small>{second < first ? 'faster' : 'slower'}</small>}
               </dd>
             </div>

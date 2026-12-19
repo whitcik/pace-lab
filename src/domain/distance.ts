@@ -65,3 +65,14 @@ export function resizePlan(plan: Plan, km: number): Plan {
     overrides: {},
   }
 }
+
+export function changeSplitLength(plan: Plan, interval: number, unit: Unit): Plan {
+  const { course } = plan
+  const allowed = splitIntervals({ course, unit })
+  return {
+    ...plan,
+    unit,
+    interval: allowed.includes(interval) ? interval : defaultInterval(course, unit),
+    overrides: {},
+  }
+}

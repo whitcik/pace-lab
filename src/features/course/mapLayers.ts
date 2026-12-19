@@ -1,6 +1,6 @@
 import L from 'leaflet'
 import { pointAt } from '../../domain/course'
-import { unitLength, type GpxCourse, type Unit } from '../../domain/model'
+import { displayDistance, unitLength, type GpxCourse, type Unit } from '../../domain/model'
 
 export function markerLayer(map: L.Map, course: GpxCourse, unit: Unit) {
   const layer = L.layerGroup()
@@ -14,7 +14,7 @@ export function markerLayer(map: L.Map, course: GpxCourse, unit: Unit) {
   }
   pin(start, 'start' + (nearby ? ' joined' : ''), 24)
   pin(finish, 'finish' + (nearby ? ' joined' : ''), 26)
-  const count = course.distance / unitLength(unit)
+  const count = displayDistance({ course, unit })
   const small = map.getSize().x < 500
   const maxLabels = small ? 5 : 10
   const spacing = [0.5, 1, 2, 5, 10, 20, 50, 100].find((n) => count / n <= maxLabels) ?? 100

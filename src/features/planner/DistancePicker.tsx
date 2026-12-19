@@ -13,8 +13,8 @@ interface Props {
 }
 
 export function DistancePicker({ km, unit, onDistance }: Props) {
-  const [value, setValue] = useState<string>()
-  const [error, setError] = useState(false)
+  const [draft, setDraft] = useState<{ value: string; invalid: boolean }>()
+  const error = draft?.invalid
   const current = distanceText(km / unitLength(unit))
   const custom = !distances.some((d) => d.km === km)
   return (
@@ -35,24 +35,23 @@ export function DistancePicker({ km, unit, onDistance }: Props) {
           aria-pressed={custom}
           aria-haspopup="dialog"
           onClick={() => {
-            setValue(current)
-            setError(false)
+            setDraft({ value: current, invalid: false })
           }}
         >
           Custom {custom && <Pencil />}
         </button>
       </div>
-      {value !== undefined && (
-        <Dialog title="Custom distance" onClose={() => setValue(undefined)}>
+      {draft && (
+        <Dialog title="Custom distance" onClose={() => setDraft(undefined)}>
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              const distance = value === current ? km : parseDistance(value, unit)
+              const distance = draft.value === current ? km : parseDistance(draft.value, unit)
               if (distance === undefined) {
-                setError(true)
+                setDraft({ ...draft, invalid: true })
                 return
               }
-              setValue(undefined)
+              setDraft(undefined)
               onDistance(distance)
             }}
           >
@@ -61,11 +60,10 @@ export function DistancePicker({ km, unit, onDistance }: Props) {
               <input
                 autoFocus
                 inputMode="decimal"
-                value={value}
+                value={draft.value}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => {
-                  setValue(e.target.value)
-                  setError(false)
+                  setDraft({ value: e.target.value, invalid: false })
                 }}
                 aria-invalid={error}
                 aria-describedby="distance-help"
@@ -80,7 +78,7 @@ export function DistancePicker({ km, unit, onDistance }: Props) {
               .
             </p>
             <div className="actions">
-              <Button onClick={() => setValue(undefined)}>Cancel</Button>
+              <Button onClick={() => setDraft(undefined)}>Cancel</Button>
               <Button variant="primary" type="submit">
                 Apply distance
               </Button>
