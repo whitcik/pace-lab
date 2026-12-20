@@ -72,7 +72,7 @@ npm run test:e2e
 
 Upload the contents of `dist/` to a static HTTPS host. Vite uses relative asset paths, so the app also works in a subdirectory.
 
-For GitHub Pages, choose **GitHub Actions** as the Pages source. The [workflow](.github/workflows/checks.yml) checks pull requests and pushes to `main`. To deploy the tested artifact, manually run **Check and publish** from `main`.
+For GitHub Pages, choose **GitHub Actions** as the Pages source. On every push to `main`, the [workflow](.github/workflows/checks.yml) automatically deploys the tested build after all checks pass. Pull requests run checks only. You can also run **Check and publish** manually from `main` to redeploy.
 
 ## License and credits
 
