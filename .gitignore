@@ -4,6 +4,7 @@ dist/
 *.tsbuildinfo
 .DS_Store
 .vite/
+.wrangler/
 playwright-report/
 test-results/
 coverage/

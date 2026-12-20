@@ -1,6 +1,6 @@
 # PaceLab
 
-Plan a race around a finish time. Compare pacing strategies, adjust individual splits and print a wristband for race day. PaceLab runs in the browser with no account, backend or telemetry.
+Plan a race around a finish time. Compare pacing strategies, adjust individual splits and print a wristband for race day. PaceLab runs in the browser without an account.
 
 [Planner guide](docs/planner.md) · [Mobile screenshot](docs/planner-mobile.png) · [Development guidelines](AGENTS.md)
 
@@ -68,11 +68,19 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-`npm run check` runs ESLint, Vitest, TypeScript and the production build. Playwright serves the existing `dist/` under `/pace-lab/` in desktop and mobile Chromium. Rebuild after source or flag changes. Use `npm run preview` to inspect the build manually.
+`npm run check` runs ESLint, Vitest, TypeScript and the production build. Playwright serves the existing `dist/` under `/pace-lab/` in desktop and mobile Chromium. Run `PACE_LAB_CLOUDFLARE=1 npm run test:e2e` to test the same build at `/` through the local Cloudflare Worker, as CI does. Rebuild after source or flag changes. Use `npm run preview` to inspect the build manually.
 
 Upload the contents of `dist/` to a static HTTPS host. Vite uses relative asset paths, so the app also works in a subdirectory.
 
-For GitHub Pages, choose **GitHub Actions** as the Pages source. On every push to `main`, the [workflow](.github/workflows/checks.yml) automatically deploys the tested build after all checks pass. Pull requests run checks only. You can also run **Check and publish** manually from `main` to redeploy.
+### Deploy to Cloudflare Workers
+
+1. In Cloudflare, open **Workers & Pages**, set up your `workers.dev` subdomain if needed and copy the **Account ID**. Create a dedicated Worker called `pace-lab` using the **Hello World** template. GitHub Actions will deploy the project to this Worker.
+2. In Cloudflare, create an account API token using the **Edit Cloudflare Workers** template and scope it to the account that hosts PaceLab. [Cloudflare token setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
+3. In the GitHub repository, open **Settings → Secrets and variables → Actions**. Add the Account ID as the repository **variable** `CLOUDFLARE_ACCOUNT_ID` and the API token as the repository **secret** `CLOUDFLARE_API_TOKEN`.
+4. Push to `main`. The [workflow](.github/workflows/checks.yml) tests the app and deploys the tested `dist/` to Cloudflare. You can also open **Actions → Check and publish → Run workflow** and select `main`. Pull requests run checks only.
+5. Open the Worker URL in Cloudflare's **Domains** tab.
+
+The legacy GitHub Pages URL can stay available so returning users can still open their saved plans and favorites there. Browser storage is tied to the site's origin.
 
 ## License and credits
 
