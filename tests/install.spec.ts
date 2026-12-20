@@ -43,6 +43,16 @@ test('PaceLab installs from the deployment directory with home screen icons', as
   expect(new URL(manifest.start_url, url).href).toBe(page.url())
   expect(new URL(manifest.scope, url).href).toBe(page.url())
 
+  const favicon = await page
+    .locator('link[rel="icon"]')
+    .evaluate((link) => (link as HTMLLinkElement).href)
+  const brand = page.locator('header img')
+  await expect(brand).toHaveJSProperty('src', favicon)
+  await brand.evaluate(async (image: HTMLImageElement) => {
+    await image.decode()
+    if (image.naturalWidth !== image.naturalHeight) throw new Error('Expected a square app icon')
+  })
+
   const icons = await page.evaluate(
     async ({ icons, url }) => {
       const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')!
