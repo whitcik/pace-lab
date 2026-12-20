@@ -1,4 +1,5 @@
 :root {
+  scrollbar-gutter: stable;
   font-family: 'Inter Variable', system-ui, sans-serif;
   --canvas: #f6f7fb;
   --paper: #fff;

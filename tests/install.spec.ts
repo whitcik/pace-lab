@@ -14,11 +14,21 @@ test('opens Treadmill first and shows the beta notice only in Planner', async ({
   const notice = page.getByText('Beta Planner features may change.')
   await expect(notice).toHaveCount(0)
   const planner = button(page, 'Planner')
+  await page.evaluate(() => document.fonts.ready)
+  const headerPositions = () =>
+    page.locator('header img, nav button').evaluateAll((items) =>
+      items.map((item) => {
+        const { x, y } = item.getBoundingClientRect()
+        return { x, y }
+      }),
+    )
+  const initialPositions = await headerPositions()
   await treadmill.press('Tab')
   await expect(planner).toBeFocused()
   if (isMobile) await planner.tap()
   else await planner.press('Enter')
   await expect(notice).toBeInViewport()
+  expect(await headerPositions()).toEqual(initialPositions)
 })
 
 test('PaceLab installs from the deployment directory with home screen icons', async ({ page }) => {

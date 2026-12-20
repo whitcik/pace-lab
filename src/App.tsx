@@ -42,13 +42,7 @@ function Workspace({ page, plans }: { page: Page; plans: Plans }) {
           Skip to {page}
         </a>
         <SiteHeader page={page} onLibrary={() => show('library')}>
-          {page === 'planner' && (
-            <PlannerToolbar
-              show={show}
-              hasRoute={course.source === 'gpx'}
-              onNew={planner.newPlan}
-            />
-          )}
+          <PlannerToolbar show={show} hasRoute={course.source === 'gpx'} onNew={planner.newPlan} />
         </SiteHeader>
         {page === 'treadmill' ? (
           <Treadmill />

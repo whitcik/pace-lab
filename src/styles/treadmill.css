@@ -3,6 +3,13 @@
   flex-direction: column;
   height: 100dvh;
 }
+/* Keep the settings button’s space in the navigation row. */
+.app-shell:has(.treadmill) .toolbar {
+  visibility: hidden;
+}
+.app-shell:has(.treadmill) .toolbar:has(.plan-mode) {
+  display: none;
+}
 .wrap.treadmill,
 .converter {
   display: flex;
