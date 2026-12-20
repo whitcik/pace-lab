@@ -32,7 +32,7 @@ The colored lines show each variant’s pace by split. The dashed **Even pace** 
 
 ## Save, export and print
 
-- **Save plan** keeps a named snapshot. Open it from **My plans** to revise it, save a copy or delete it. The working draft also survives a reload when browser storage is available.
+- **Save plan** keeps a named snapshot. Open it from **My plans** beside the plan name in **Planner** to revise it, save a copy or delete it. The working draft also survives a reload when browser storage is available.
 - **Export CSV** downloads the split table.
 - **Pace band** opens a print preview. Print at actual size with browser headers and footers disabled, then trim and tape the band. Long plans use strips of up to 44 splits each.
 

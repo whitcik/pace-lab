@@ -14,7 +14,7 @@ Use **Save plan** to keep a named copy, **Export CSV** to download the table or 
 
 ## Install on your phone
 
-Open the HTTPS site in Chrome on Android and choose **Add to Home screen** → **Install** from the menu. On iPhone, use **Share** → **Add to Home Screen** in Safari. The PaceLab icon opens **Treadmill** in a standalone window. Loading the app still requires a connection.
+Open the HTTPS site and select **Install app** (the phone with a down arrow) in the **Treadmill** header. Follow the steps for Safari or Chrome on iPhone or Chrome on Android. You can switch phones in the dialog. The PaceLab icon opens **Treadmill** in a standalone window. Loading the app still requires a connection.
 
 ## Run locally
 

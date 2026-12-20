@@ -1,3 +1,4 @@
+import { InstallApp } from './app/InstallApp'
 import { usePage, type Page } from './app/navigation'
 import { PlannerDialogs } from './app/PlannerDialogs'
 import { SiteHeader } from './app/SiteHeader'
@@ -41,8 +42,16 @@ function Workspace({ page, plans }: { page: Page; plans: Plans }) {
         <a className="skip" href={'#' + page}>
           Skip to {page}
         </a>
-        <SiteHeader page={page} onLibrary={() => show('library')}>
-          <PlannerToolbar show={show} hasRoute={course.source === 'gpx'} onNew={planner.newPlan} />
+        <SiteHeader page={page}>
+          {page === 'treadmill' ? (
+            <InstallApp />
+          ) : (
+            <PlannerToolbar
+              show={show}
+              hasRoute={course.source === 'gpx'}
+              onNew={planner.newPlan}
+            />
+          )}
         </SiteHeader>
         {page === 'treadmill' ? (
           <Treadmill />

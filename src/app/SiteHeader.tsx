@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react'
-import { FolderOpen, Gauge, Map } from 'lucide-react'
+import { Gauge, Map } from 'lucide-react'
 import { navigate, type Page } from './navigation'
 
 interface Props {
   page: Page
-  onLibrary: () => void
   children?: ReactNode
 }
 
-export function SiteHeader({ page, onLibrary, children }: Props) {
+export function SiteHeader({ page, children }: Props) {
   return (
     <header className="site-header">
       <div className="wrap header-inner">
@@ -28,9 +27,6 @@ export function SiteHeader({ page, onLibrary, children }: Props) {
             onClick={() => navigate('planner')}
           >
             <Map /> Planner
-          </button>
-          <button onClick={onLibrary}>
-            <FolderOpen /> <span>My plans</span>
           </button>
         </nav>
         {children}

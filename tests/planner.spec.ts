@@ -58,7 +58,7 @@ test('starts offline by distance, with keyboard chart and distance controls', as
   if (gpxEnabled) await expect(button(page, 'No GPX')).toHaveAttribute('aria-pressed', 'true')
   else {
     await expect(page.getByText(/GPX/i)).toHaveCount(0)
-    await button(page, 'My plans').focus()
+    await button(page, 'Planner').focus()
     await page.keyboard.press('Tab')
     await expect(button(page, 'Settings')).toBeFocused()
     await page.keyboard.press('Enter')

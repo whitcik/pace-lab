@@ -1,6 +1,7 @@
 import { gpxEnabled } from '../../features'
 import {
   Bookmark,
+  FolderOpen,
   ListOrdered,
   Timer,
   Mountain,
@@ -53,7 +54,7 @@ export function PlannerToolbar({ hasRoute, onNew, show }: ToolbarProps) {
 interface TitleProps {
   plan: Plan
   changed: boolean
-  show: (dialog: 'rename' | 'band' | 'save') => void
+  show: (dialog: 'rename' | 'band' | 'save' | 'library') => void
 }
 
 export function PlanTitle({ plan, changed, show }: TitleProps) {
@@ -68,6 +69,14 @@ export function PlanTitle({ plan, changed, show }: TitleProps) {
             <Pencil />
           </IconButton>
         </div>
+        <Button
+          className="my-plans"
+          variant="quiet"
+          aria-haspopup="dialog"
+          onClick={() => show('library')}
+        >
+          <FolderOpen /> My plans
+        </Button>
         <p className="planner-beta">
           <strong>Beta</strong> Planner features may change.
         </p>

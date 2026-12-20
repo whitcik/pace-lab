@@ -7,7 +7,7 @@ test('opens Treadmill first and shows the beta notice only in Planner', async ({
 }) => {
   await page.goto('./')
   const nav = page.getByRole('navigation').getByRole('button')
-  await expect(nav).toHaveText(['Treadmill', 'Planner', 'My plans'])
+  await expect(nav).toHaveText(['Treadmill', 'Planner'])
   const treadmill = button(page, 'Treadmill')
   await expect(treadmill).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('slider', { name: 'Pace' })).toBeVisible()
@@ -28,6 +28,8 @@ test('opens Treadmill first and shows the beta notice only in Planner', async ({
   if (isMobile) await planner.tap()
   else await planner.press('Enter')
   await expect(notice).toBeInViewport()
+  await expect(page.getByRole('main').getByRole('button', { name: 'My plans' })).toBeInViewport()
+  await expect(button(page, 'Install app')).toHaveCount(0)
   expect(await headerPositions()).toEqual(initialPositions)
 })
 
@@ -77,4 +79,46 @@ test('PaceLab installs from the deployment directory with home screen icons', as
   )
   const { installabilityErrors } = await client.send('Page.getInstallabilityErrors')
   expect(installabilityErrors).toEqual([])
+})
+
+test('shows iPhone instructions by default and switches without leaving Treadmill', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('./')
+  const install = button(page, 'Install app')
+  await button(page, 'Planner').press('Tab')
+  await expect(install).toBeFocused()
+  if (isMobile) await install.tap()
+  else await install.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Install PaceLab' })
+  await expect(button(page, 'iPhone')).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog).toContainText('PaceLab shortcut')
+  const steps = dialog.getByRole('listitem')
+  await expect(steps).toContainText([
+    'Safari or Chrome',
+    'Share',
+    'Add to Home Screen',
+    'Open as Web App',
+  ])
+  if (isMobile) await button(page, 'Android').tap()
+  else await button(page, 'Android').press('Space')
+  await expect(steps).toContainText(['Chrome', 'Install and create shortcut', 'Tap Install'])
+  await expect(dialog).not.toContainText('Safari')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(install).toBeFocused()
+})
+
+test.describe('Android phone', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/135.0 Mobile' })
+  test('selects Android on opening', async ({ page }) => {
+    await page.goto('./')
+    await button(page, 'Install app').click()
+    await expect(button(page, 'Android')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('dialog')).toContainText('Chrome')
+    await button(page, 'iPhone').click()
+    await expect(page.getByRole('dialog')).toContainText('Add to Home Screen')
+    await button(page, 'Close dialog').click()
+  })
 })

@@ -152,7 +152,7 @@ test('reads older saved plans and drafts that predate adjustable progression', a
   await expect(page.getByRole('row').last()).toContainText('03:30:00')
 })
 
-test('opens a saved plan from the treadmill and resets the comparison on confirmation', async ({
+test('opens a saved plan after returning to Planner and resets the comparison on confirmation', async ({
   page,
 }) => {
   await button(page, 'Save plan').click()
@@ -163,11 +163,13 @@ test('opens a saved plan from the treadmill and resets the comparison on confirm
   await preset(page, 'Marathon').click()
   await button(page, 'Compare').click()
   await button(page, 'Treadmill').click()
+  await expect(button(page, 'My plans')).toHaveCount(0)
+  await button(page, 'Planner').click()
   await button(page, 'My plans').click()
   await dialog.getByText('Race day', { exact: true }).click()
   await button(page, 'Cancel').click()
   await expect(dialog).toHaveAccessibleName('My plans')
-  await expect(page).toHaveURL(/#treadmill$/)
+  await expect(page).toHaveURL(/#planner$/)
   await dialog.getByText('Race day', { exact: true }).click()
   await button(page, 'Replace draft').click()
   await expect(page).toHaveURL(/#planner$/)
