@@ -43,7 +43,6 @@ export function PlannerDialogs({ plans, planner }: Props) {
 function ActiveDialog({ plans, planner, onSaved }: Props & { onSaved: () => void }) {
   const {
     workspace: { plan, id, online },
-    saved,
     save,
     update,
     remove,
@@ -94,8 +93,8 @@ function ActiveDialog({ plans, planner, onSaved }: Props & { onSaved: () => void
     case 'library':
       return (
         <Library
-          plans={saved}
           onOpen={(plan) => load({ plan, id: plan.id })}
+          onRecover={(plan) => load({ plan, dirty: true })}
           onNew={newPlan}
           onClose={close}
           onDelete={remove}

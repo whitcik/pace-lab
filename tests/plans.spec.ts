@@ -13,34 +13,24 @@ test('keeps planning usable when the browser blocks storage', async ({ page }) =
     }),
   )
   await page.reload()
-  await expect(page.getByRole('alert')).toContainText('Local storage is unavailable')
+  await button(page, 'My plans').click()
+  await expect(page.getByRole('alert')).toContainText('Could not read')
+  await page.keyboard.press('Escape')
   await page.getByLabel('Target time').fill('040000')
   await page.getByLabel('Target time').blur()
   await expect(page.getByRole('row').last()).toContainText('04:00:00')
 })
 
-test('protects an unread draft even if saving a named plan later succeeds', async ({ page }) => {
+test('keeps unsaved plans in memory only until reload', async ({ page }) => {
   await preset(page, '5 km').click()
-  await expect.poll(() => storedDraft(page)).toMatchObject({ name: '5K plan' })
-
-  await page.addInitScript(() => {
-    const get = IDBObjectStore.prototype.get
-    IDBObjectStore.prototype.get = function (key) {
-      if (this.name === 'workspace' && key === 'current') {
-        IDBObjectStore.prototype.get = get
-        throw new Error('Temporary read failure')
-      }
-      return get.call(this, key)
-    }
-  })
+  await button(page, 'Treadmill').click()
+  await button(page, 'Planner').click()
+  await expect(page.getByRole('heading', { name: '5K plan' })).toBeVisible()
+  expect(await page.evaluate(() => indexedDB.databases())).toEqual([])
   await page.reload()
-  await expect(page.getByRole('alert')).toContainText('Local storage is unavailable')
-  await button(page, 'Save plan').click()
-  await page.getByLabel('Plan name').fill('Recovery')
-  await page.getByRole('dialog').getByRole('button', { name: 'Save plan' }).click()
-  await expect(page.getByRole('status')).toContainText('saved')
-  await expect(page.getByRole('alert')).toBeVisible()
-  expect(await storedDraft(page)).toMatchObject({ name: '5K plan' })
+  await expect(page.getByRole('heading', { name: '10K plan' })).toBeVisible()
+  await button(page, 'My plans').click()
+  await expect(page.getByText('No saved plans yet')).toBeVisible()
 })
 
 test('tunes both directions and keeps saved percentages separate from the draft', async ({
@@ -73,12 +63,10 @@ test('tunes both directions and keeps saved percentages separate from the draft'
   await expect(page.getByRole('status')).toContainText('saved')
   await slider.press('Home')
   await expect(rows.nth(1)).toContainText('5:00')
-  await expect.poll(() => storedDraft(page)).toMatchObject({ splitPercent: 0 })
   await page.reload()
-  await expect(slider).toHaveValue('0')
+  await expect(page.getByRole('radio', { name: /Even pace/ })).toBeChecked()
   await button(page, 'My plans').click()
   await dialog.getByText('10K plan', { exact: true }).click()
-  await button(page, 'Replace draft').click()
   await expect(slider).toHaveValue('20')
   await expect(rows.nth(1)).toContainText('4:06')
 })
@@ -97,6 +85,7 @@ test('reads older saved plans and drafts that predate adjustable progression', a
     function write(dbName: string, storeName: string, key: string, data: unknown) {
       return new Promise<void>((resolve, reject) => {
         const open = indexedDB.open(dbName)
+        open.onupgradeneeded = () => open.result.createObjectStore(storeName)
         open.onsuccess = () => {
           const db = open.result
           const tx = db.transaction(storeName, 'readwrite')
@@ -131,16 +120,28 @@ test('reads older saved plans and drafts that predate adjustable progression', a
       dirty: true,
       online: false,
     })
+    await write('pacelab-workspace-v1', 'workspace', 'distance', {
+      plan: { ...plan, name: 'Previous distance' },
+      dirty: true,
+      online: false,
+    })
   })
   await page.reload()
+  await expect(page.getByRole('heading', { name: '10K plan' })).toBeVisible()
+  await button(page, 'My plans').click()
+  await expect(button(page, 'Recover old draft: Previous distance')).toBeVisible()
   if (gpxEnabled) {
+    await button(page, 'Recover old draft: Previous GPX').click()
     await expect(page.getByRole('heading', { name: 'Previous GPX' })).toBeVisible()
     await expect(button(page, 'Expand map')).toBeVisible()
     await expect(page.getByRole('slider', { name: 'Pace variation' })).toHaveValue('4')
   } else {
-    await expect(preset(page, '10 km')).toBeVisible()
+    await expect(button(page, 'Recover old draft: Previous GPX')).toHaveCount(0)
+    await button(page, 'Recover old draft: Previous distance').click()
+    await expect(page.getByRole('heading', { name: 'Previous distance' })).toBeVisible()
     await expect(button(page, 'Expand map')).toHaveCount(0)
     await preset(page, '5 km').click()
+    await button(page, 'Reset and continue').click()
     await expect.poll(() => storedDraft(page)).toMatchObject({ name: 'Previous GPX' })
   }
   await button(page, 'My plans').click()

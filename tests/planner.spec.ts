@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { readFile } from 'node:fs/promises'
 import { gpxEnabled } from '../src/features'
-import { button, openPlanner, preset, storedDraft } from './helpers'
+import { button, openPlanner, preset } from './helpers'
 
 test.beforeEach(openPlanner)
 
@@ -233,7 +233,7 @@ test('returns to settings after cancelling a reset and preserves the locked pace
   await button(page, 'Reset and continue').click()
   await expect(button(page, 'Reset all paces')).toHaveCount(0)
   await expect(page.getByRole('row').last()).toContainText('00:50:00')
-  await expect.poll(() => storedDraft(page)).toMatchObject({ unit: 'mi', overrides: {} })
+  await expect(button(page, '1 mi')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('allows sub-kilometer splits on short courses', async ({ page }) => {
@@ -245,7 +245,7 @@ test('allows sub-kilometer splits on short courses', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Edit split 1,/ })).toBeVisible()
 })
 
-test('validates custom distances, persists partial splits and converts miles', async ({ page }) => {
+test('validates custom distances, shows partial splits and converts miles', async ({ page }) => {
   await preset(page, 'Custom').click()
   const distance = page.getByLabel('Distance (km)', { exact: true })
   for (const invalid of ['0', 'wrong', '500.1']) {
@@ -258,9 +258,6 @@ test('validates custom distances, persists partial splits and converts miles', a
   await expect(preset(page, 'Custom')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('row').last()).toContainText('12–12.5 km')
   await expect(page.getByRole('row').last()).toContainText('01:02:30')
-  await expect.poll(() => storedDraft(page)).toMatchObject({ course: { distance: 12.5 } })
-  await page.reload()
-  await expect(page.getByRole('row').last()).toContainText('12–12.5 km')
   await button(page, 'Settings').click()
   await button(page, 'Miles').click()
   await preset(page, 'Custom').click()

@@ -45,7 +45,7 @@ Start at [App.tsx](src/App.tsx). It composes the planner and treadmill screens. 
 
 ### Follow a plan edit
 
-1. [usePlans](src/features/plans/usePlans.ts) restores a working draft and a separate list of named snapshots. Editing the draft leaves snapshots intact until the runner saves.
+1. [usePlans](src/features/plans/usePlans.ts) keeps the working draft in memory. **My plans** loads named snapshots on demand. Editing the draft leaves snapshots intact until the runner saves.
 2. [usePlanner](src/app/usePlanner.ts) validates pacing edits and asks before replacing a changed draft or clearing custom paces. Incomplete text stays in the field being edited.
 3. [calculateSplits](src/domain/pacing.ts) reserves time for locked paces, distributes the rest by strategy and rounds cumulative times before deriving split durations. The final boundary is the exact target, including a partial last split.
 4. The table, profile, CSV and pace band share the calculated splits. Comparison previews use separate calculations. Applying a variant updates the draft.
@@ -54,9 +54,9 @@ See the [planner guide](docs/planner.md#how-pacing-works) for strategy formulas,
 
 ## GPX and local data
 
-- Plans, the draft and map preference live in IndexedDB for the current origin and browser profile. Treadmill favorites use local storage. Clearing site data removes both. CSV contains splits only. Planning, printing and export work without storage.
+- Manual saves write plans to IndexedDB. Unsaved edits and the map preference stay in memory until reload. Treadmill favorites use local storage. Clearing site data removes both. CSV contains splits only. Planning, printing and export work without storage.
 - [storage.ts](src/features/plans/storage.ts) reads older plans with a default 4% variation. Imported tracks retain their geometry. Saved plans using a retired built-in route reopen by distance, with even pace replacing terrain adjustments.
-- With GPX disabled, saved routes stay hidden. If the current draft contains a route, distance planning uses a separate draft. Set `gpxEnabled` to `true` in [src/features.ts](src/features.ts) and rebuild to restore the route draft, import, maps and terrain pacing.
+- With GPX disabled, saved routes stay hidden. Open **My plans** to recover unsaved drafts from older versions. Recovery leaves the originals untouched and keeps GPX drafts hidden while GPX is disabled. Set `gpxEnabled` to `true` in [src/features.ts](src/features.ts) and rebuild to restore the route draft, import, maps and terrain pacing.
 - GPX files stay in the browser. The route outline works offline. Opting into street tiles reveals the visible map area to [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/).
 
 ## Verify and publish

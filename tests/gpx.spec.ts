@@ -59,7 +59,7 @@ test('links the GPX profile and map offline and can return to distance planning'
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-test('rejects invalid files, imports tracks, restores drafts and manages saved copies', async ({
+test('rejects invalid files, imports tracks, reopens saved tracks and manages saved copies', async ({
   page,
 }) => {
   await button(page, 'Import GPX').click()
@@ -75,6 +75,8 @@ test('rejects invalid files, imports tracks, restores drafts and manages saved c
   await dialog.getByRole('button', { name: 'Save plan' }).click()
   await expect(page.getByRole('status')).toContainText('saved')
   await page.reload()
+  await button(page, 'My plans').click()
+  await dialog.getByText('Hills', { exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Hills' })).toBeVisible()
   await button(page, 'Save plan').click()
   await page.getByLabel('Plan name').fill('Second run')

@@ -259,12 +259,6 @@ input[type='checkbox'] {
   accent-color: var(--accent);
   margin: 0;
 }
-.loading {
-  display: grid;
-  place-items: center;
-  min-height: 100dvh;
-  color: var(--muted);
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

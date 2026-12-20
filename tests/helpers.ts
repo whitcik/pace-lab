@@ -9,7 +9,6 @@ export const button = (page: Page, name: string) => page.getByRole('button', { n
 export const preset = (page: Page, name: string) =>
   page.getByRole('group', { name: 'Race distance' }).getByRole('button', { name, exact: true })
 
-// Rendering the split table can finish before the browser commits the draft.
 export async function storedDraft(page: Page) {
   return page.evaluate(
     () =>

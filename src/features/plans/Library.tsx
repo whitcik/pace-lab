@@ -1,20 +1,38 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FolderOpen, Trash2 } from 'lucide-react'
 import { Button, IconButton } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import { clock } from '../../domain/format'
-import { displayDistance, isProgressive, strategies, type SavedPlan } from '../../domain/model'
+import {
+  displayDistance,
+  isProgressive,
+  strategies,
+  type Plan,
+  type SavedPlan,
+} from '../../domain/model'
 import { gpxEnabled } from '../../features'
+import { readLegacyDrafts, readPlans } from './storage'
 
 interface LibraryProps {
   onClose: () => void
-  plans: SavedPlan[]
+  onRecover: (plan: Plan) => void
   onNew: () => void
   onOpen: (plan: SavedPlan) => void
   onDelete: (id: string) => Promise<void>
 }
 
-export function Library({ plans, onClose, onOpen, onNew, onDelete }: LibraryProps) {
+export function Library({ onRecover, onClose, onOpen, onNew, onDelete }: LibraryProps) {
+  const [plans, setPlans] = useState<SavedPlan[]>([])
+  const [drafts, setDrafts] = useState<Plan[]>([])
+  const [loading, setLoading] = useState(true)
+  const [issue, setIssue] = useState(false)
+  useEffect(() => {
+    readPlans()
+      .then(setPlans, () => setIssue(true))
+      .finally(() => setLoading(false))
+    readLegacyDrafts().then(setDrafts, () => setIssue(true))
+  }, [])
+
   const [deletion, setDeletion] = useState<{ id: string; error?: string }>()
   const toDelete = plans.find((plan) => plan.id === deletion?.id)
   const error = deletion?.error
@@ -33,7 +51,10 @@ export function Library({ plans, onClose, onOpen, onNew, onDelete }: LibraryProp
             variant="danger"
             onClick={() =>
               onDelete(toDelete.id)
-                .then(() => setDeletion(undefined))
+                .then(() => {
+                  setPlans((items) => items.filter((item) => item.id !== toDelete.id))
+                  setDeletion(undefined)
+                })
                 .catch(() =>
                   setDeletion({ id: toDelete.id, error: 'Could not delete the plan. Try again.' }),
                 )
@@ -46,14 +67,24 @@ export function Library({ plans, onClose, onOpen, onNew, onDelete }: LibraryProp
     )
   return (
     <Dialog title="My plans" onClose={onClose}>
-      {plans.length > 0 ? (
+      {issue && <p role="alert">Could not read all plans from this browser.</p>}
+      {drafts.map((plan, index) => (
+        <Button key={index} onClick={() => onRecover(plan)}>
+          Recover old draft: {plan.name}
+        </Button>
+      ))}
+      {loading ? (
+        <p>Loading plans…</p>
+      ) : plans.length > 0 ? (
         <p>Saved in this browser. Open a plan to edit it or save a copy.</p>
       ) : (
-        <div className="empty">
-          <FolderOpen />
-          <h3>No saved plans yet</h3>
-          <p>Use Save plan in the planner to keep a race here.</p>
-        </div>
+        !issue && (
+          <div className="empty">
+            <FolderOpen />
+            <h3>No saved plans yet</h3>
+            <p>Use Save plan in the planner to keep a race here.</p>
+          </div>
+        )
       )}
       <ul className="plan-list">
         {plans.map((plan) => (

@@ -1,4 +1,4 @@
-import { createStore, del, get, set, values } from 'idb-keyval'
+import { createStore, del, getMany, set, values } from 'idb-keyval'
 import { defaultSplitPercent, type GpxCourse, type Plan, type SavedPlan } from '../../domain/model'
 import { distanceCourse, newDistancePlan } from '../../domain/distance'
 import { gpxEnabled } from '../../features'
@@ -36,35 +36,27 @@ function restorePlan(plan: StoredPlan): Plan {
   }
 }
 
-function restoreWorkspace(last: StoredWorkspace): Workspace {
-  const { source } = last.plan.course
-  if (!last.dirty && !last.id && source !== 'gpx' && source !== 'distance') {
-    return { ...initial, plan: newDistancePlan(last.plan.unit), online: last.online }
+// Earlier releases autosaved under two keys when a GPX draft was paused.
+// Offer those drafts for manual recovery without modifying either record.
+export async function readLegacyDrafts() {
+  if (indexedDB.databases) {
+    const databases = await indexedDB.databases()
+    if (!databases.some((db) => db.name === 'pacelab-workspace-v1')) return []
   }
-  return { ...last, plan: restorePlan(last.plan) }
+  const drafts = await getMany<StoredWorkspace>(['current', 'distance'], draft)
+  return drafts.flatMap((item) =>
+    item?.dirty && (gpxEnabled || item.plan.course.source !== 'gpx')
+      ? [restorePlan(item.plan)]
+      : [],
+  )
 }
 
-export type DraftKey = 'current' | 'distance'
-
 export async function readPlans() {
-  const [last, snapshots] = await Promise.all([
-    get<StoredWorkspace>('current', draft),
-    values<StoredSnapshot>(plans),
-  ])
-  // Never overwrite a paused GPX draft with the distance-only session.
-  const paused = !gpxEnabled && last?.plan.course.source === 'gpx'
-  const draftKey: DraftKey = paused ? 'distance' : 'current'
-  const current = paused ? await get<StoredWorkspace>(draftKey, draft) : last
-  const saved = snapshots
+  const snapshots = await values<StoredSnapshot>(plans)
+  return snapshots
     .filter((item) => gpxEnabled || item.course.source !== 'gpx')
     .map(({ id, savedAt, ...plan }) => ({ ...restorePlan(plan), id, savedAt }))
     .sort((a, b) => b.savedAt - a.savedAt)
-
-  return { draftKey, workspace: current ? restoreWorkspace(current) : initial, saved }
-}
-
-export function writeDraft(key: DraftKey, workspace: Workspace) {
-  return set(key, workspace, draft)
 }
 
 export function writeSnapshot(item: SavedPlan) {
