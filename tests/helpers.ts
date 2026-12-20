@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
 export async function openPlanner({ page }: { page: Page }) {
-  await page.goto('./')
+  await page.goto('./#planner')
   await expect(page.getByRole('heading', { name: '10K plan' })).toBeVisible()
 }
 

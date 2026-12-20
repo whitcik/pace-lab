@@ -8,13 +8,13 @@ Plan a race around a finish time. Compare pacing strategies, adjust individual s
 
 ## Try a 10K
 
-Start with the default 50-minute goal. Choose **Negative split** at 4% to run the first half in 25:30 and the second in 24:30. Open **Compare** to try another variation against the same target. Edit a pace in **Race splits** and the remaining automatic splits rebalance.
+Open **Planner** (beta) and start with the default 50-minute goal. Choose **Negative split** at 4% to run the first half in 25:30 and the second in 24:30. Open **Compare** to try another variation against the same target. Edit a pace in **Race splits** and the remaining automatic splits rebalance.
 
 Use **Save plan** to keep a named copy, **Export CSV** to download the table or **Pace band** to print it. **Treadmill** converts between min/km and km/h independently of the race plan.
 
 ## Install on your phone
 
-Open the HTTPS site in Chrome on Android and choose **Add to Home screen** → **Install** from the menu. On iPhone, use **Share** → **Add to Home Screen** in Safari. The PaceLab icon opens the planner in a standalone window. Loading the app still requires a connection.
+Open the HTTPS site in Chrome on Android and choose **Add to Home screen** → **Install** from the menu. On iPhone, use **Share** → **Add to Home Screen** in Safari. The PaceLab icon opens **Treadmill** in a standalone window. Loading the app still requires a connection.
 
 ## Run locally
 

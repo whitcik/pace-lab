@@ -4,6 +4,8 @@
 
 ## Set a goal
 
+PaceLab opens on **Treadmill**. Select **Planner** to plan a race. Planner is in beta and its features may change.
+
 A new plan starts at 10 km in 50 minutes. Choose **5 km**, **10 km**, **Half marathon** (21.0975 km), **Marathon** (42.195 km) or **Custom**. Use **Settings** for kilometers or miles. Custom distances accept a decimal point or comma and must be between 100 m and 500 km.
 
 - **Target time** accepts hours, minutes and seconds, with or without separators. Both `03:30:00` and `033000` work.

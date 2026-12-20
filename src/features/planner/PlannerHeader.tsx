@@ -68,6 +68,9 @@ export function PlanTitle({ plan, changed, show }: TitleProps) {
             <Pencil />
           </IconButton>
         </div>
+        <p className="planner-beta">
+          <strong>Beta</strong> Planner features may change.
+        </p>
         {course.source === 'gpx' && (
           <div className="stats">
             <span>

@@ -100,6 +100,18 @@ nav svg.lucide {
   width: 17px;
   height: 17px;
 }
+.planner-beta {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text);
+}
+.planner-beta strong {
+  margin-right: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--tint);
+  color: var(--accent-ink);
+}
 .stats {
   gap: 0;
   flex-wrap: wrap;

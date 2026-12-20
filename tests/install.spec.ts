@@ -1,8 +1,28 @@
 import { expect, test } from '@playwright/test'
-import { openPlanner } from './helpers'
+import { button } from './helpers'
+
+test('opens Treadmill first and shows the beta notice only in Planner', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('./')
+  const nav = page.getByRole('navigation').getByRole('button')
+  await expect(nav).toHaveText(['Treadmill', 'Planner', 'My plans'])
+  const treadmill = button(page, 'Treadmill')
+  await expect(treadmill).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('slider', { name: 'Pace' })).toBeVisible()
+  const notice = page.getByText('Beta Planner features may change.')
+  await expect(notice).toHaveCount(0)
+  const planner = button(page, 'Planner')
+  await treadmill.press('Tab')
+  await expect(planner).toBeFocused()
+  if (isMobile) await planner.tap()
+  else await planner.press('Enter')
+  await expect(notice).toBeInViewport()
+})
 
 test('PaceLab installs from the deployment directory with home screen icons', async ({ page }) => {
-  await openPlanner({ page })
+  await page.goto('./')
   const client = await page.context().newCDPSession(page)
   const { url, data, errors } = await client.send('Page.getAppManifest')
   expect(errors).toEqual([])

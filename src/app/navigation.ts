@@ -3,7 +3,9 @@ import { useSyncExternalStore } from 'react'
 export type Page = 'planner' | 'treadmill'
 
 function currentPage(): Page {
-  return location.hash === '#treadmill' ? 'treadmill' : 'planner'
+  return location.hash === '#planner' || location.hash === '#split-heading'
+    ? 'planner'
+    : 'treadmill'
 }
 
 function subscribe(notify: () => void) {

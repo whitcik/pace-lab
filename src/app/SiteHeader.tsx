@@ -18,16 +18,16 @@ export function SiteHeader({ page, onLibrary, children }: Props) {
         </a>
         <nav aria-label="Main navigation">
           <button
-            aria-current={page === 'planner' ? 'page' : undefined}
-            onClick={() => navigate('planner')}
-          >
-            <Map /> Planner
-          </button>
-          <button
             aria-current={page === 'treadmill' ? 'page' : undefined}
             onClick={() => navigate('treadmill')}
           >
             <Gauge /> Treadmill
+          </button>
+          <button
+            aria-current={page === 'planner' ? 'page' : undefined}
+            onClick={() => navigate('planner')}
+          >
+            <Map /> Planner
           </button>
           <button onClick={onLibrary}>
             <FolderOpen /> <span>My plans</span>
