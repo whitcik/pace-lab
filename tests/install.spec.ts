@@ -50,6 +50,8 @@ test('PaceLab installs from the deployment directory with home screen icons', as
     .evaluate((link) => (link as HTMLLinkElement).href)
   const brand = page.locator('header img')
   await expect(brand).toHaveJSProperty('src', favicon)
+  const bounds = await brand.boundingBox()
+  expect(bounds!.width).toBeCloseTo(bounds!.height)
   await brand.evaluate(async (image: HTMLImageElement) => {
     await image.decode()
     if (image.naturalWidth !== image.naturalHeight) throw new Error('Expected a square app icon')
